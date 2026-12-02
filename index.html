@@ -1884,6 +1884,7 @@ var SP_COLS = {
   asigColMap: {},
   asigChecked: false,
   ocvColMap: {},
+  ocvColMeta: {},
   ocvChecked: false
 };
 
@@ -5437,12 +5438,24 @@ async function ensureOcvColumns(listId, createMissing) {
     var data = await r.json();
     var cols = data.value || [];
     var colMap = {};
+    var colMeta = {};
     cols.forEach(function(c) {
       if (c.readOnly && (c.name || "").toLowerCase() !== "title") return;
       var dn = normStr(c.displayName || "").replace(/\s+/g, "");
       var nm = normStr(c.name || "").replace(/\s+/g, "");
       if (dn) colMap[dn] = c.name;
       if (nm) colMap[nm] = c.name;
+      colMeta[c.name] = {
+        name: c.name,
+        displayName: c.displayName || c.name,
+        isNumber: !!(c.number || c.currency),
+        isDateTime: !!c.dateTime,
+        isBoolean: !!c.boolean,
+        isChoice: !!c.choice,
+        choices: (c.choice && Array.isArray(c.choice.choices)) ? c.choice.choices : null,
+        isMultiline: !!(c.text && c.text.allowMultipleLines),
+        maxLength: (c.text && c.text.maxLength) ? c.text.maxLength : 255
+      };
     });
 
     if (createMissing) {
@@ -5464,7 +5477,19 @@ async function ensureOcvColumns(listId, createMissing) {
             );
             if (cr.ok) {
               var newCol = await cr.json();
-              colMap[key] = newCol.name || desired.name;
+              var newName = newCol.name || desired.name;
+              colMap[key] = newName;
+              colMeta[newName] = {
+                name: newName,
+                displayName: newCol.displayName || desired.name,
+                isNumber: false,
+                isDateTime: false,
+                isBoolean: false,
+                isChoice: false,
+                choices: null,
+                isMultiline: !!desired.multiline,
+                maxLength: desired.multiline ? 63999 : 255
+              };
             }
           } catch (eCol) {}
         }
@@ -5472,6 +5497,7 @@ async function ensureOcvColumns(listId, createMissing) {
     }
 
     SP_COLS.ocvColMap = colMap;
+    SP_COLS.ocvColMeta = colMeta;
     SP_COLS.ocvChecked = true;
   } catch (e) {
     console.warn("Error leyendo columnas de Ordenes_Carga_Virtual:", e);
@@ -5479,10 +5505,61 @@ async function ensureOcvColumns(listId, createMissing) {
 }
 
 var OCV_SP_DRIVE_PATH = "OCV_Registro/ocv_registro.json";
+var OCV_SP_SNAP_PATH = "OCV_Registro/ocv_snapshots.json";
 
-function ocvDriveItemUrl(suffix) {
+function ocvDriveItemUrl(suffix, customPath) {
   return "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId +
-    "/drive/root:/" + OCV_SP_DRIVE_PATH + (suffix || "");
+    "/drive/root:/" + (customPath || OCV_SP_DRIVE_PATH) + (suffix || "");
+}
+
+async function ocvReadSnapshotsMapFromDrive() {
+  try {
+    var metaRes = await fetch(
+      ocvDriveItemUrl("?$select=id,@microsoft.graph.downloadUrl", OCV_SP_SNAP_PATH),
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (metaRes.status === 404 || !metaRes.ok) return {};
+    var meta = await metaRes.json();
+    var dlUrl = meta["@microsoft.graph.downloadUrl"];
+    var contentRes = dlUrl
+      ? await fetch(dlUrl)
+      : await fetch(ocvDriveItemUrl(":/content", OCV_SP_SNAP_PATH), { headers: { Authorization: "Bearer " + graphToken } });
+    if (!contentRes.ok) return {};
+    var data = await contentRes.json();
+    return (data && typeof data === "object" && data.snapshots && typeof data.snapshots === "object") ? data.snapshots : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+async function ocvSaveSnapshotToDrive(ocvObj) {
+  try {
+    var snaps = await ocvReadSnapshotsMapFromDrive();
+    snaps[ocvObj.numero] = {
+      numero: ocvObj.numero,
+      numeroSecuencial: ocvObj.numeroSecuencial,
+      estado: ocvObj.estado,
+      fechaEmision: ocvObj.fechaEmision,
+      emitidoPor: ocvObj.emitidoPor,
+      origen: ocvObj.origen,
+      campos: ocvObj.campos,
+      zonas: ocvObj.zonas,
+      operadores: ocvObj.operadores,
+      cantidadCamiones: ocvObj.cantidadCamiones,
+      asignacionesIds: ocvObj.asignacionesIds || [],
+      asignaciones: ocvObj.asignaciones || [],
+      motivoAnulacion: ocvObj.motivoAnulacion || "",
+      anuladoPor: ocvObj.anuladoPor || "",
+      fechaAnulacion: ocvObj.fechaAnulacion || ""
+    };
+    await fetch(ocvDriveItemUrl(":/content", OCV_SP_SNAP_PATH), {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), snapshots: snaps })
+    });
+  } catch (e) {
+    console.warn("No se pudo guardar snapshot auxiliar OCV en Drive:", e);
+  }
 }
 
 function isOcvTemplateRow(ocv) {
@@ -5649,13 +5726,54 @@ function buildOcvSpFields(ocvObj) {
 
   var fields = { Title: ocvObj.numero };
   var colMap = SP_COLS.ocvColMap || {};
-  function put(colName, val) {
+  var colMeta = SP_COLS.ocvColMeta || {};
+  var needsDriveSnapshot = false;
+
+  function formatValForMeta(meta, val, isJsonCol) {
+    if (!meta) return val == null ? "" : String(val);
+    if (meta.isNumber) {
+      if (val === "" || val === null || val === undefined) return undefined;
+      var num = Number(val);
+      return isNaN(num) ? undefined : num;
+    }
+    if (meta.isDateTime) {
+      if (!val) return undefined;
+      var d = new Date(val);
+      return isNaN(d.getTime()) ? undefined : d.toISOString();
+    }
+    if (meta.isBoolean) {
+      return !!val;
+    }
+    if (meta.isChoice) {
+      if (!val) return undefined;
+      return String(val);
+    }
+    var s = val == null ? "" : String(val);
+    if (!meta.isMultiline) {
+      var limit = meta.maxLength || 255;
+      if (s.length > limit) {
+        if (isJsonCol) {
+          needsDriveSnapshot = true;
+          return "[DRIVE_SNAP:" + ocvObj.numero + "]";
+        }
+        return s.slice(0, Math.max(1, limit - 3)) + "...";
+      }
+    }
+    return s;
+  }
+
+  function put(colName, val, isJsonCol) {
     var key = normStr(colName).replace(/\s+/g, "");
     var realCol = colMap[key];
-    if (realCol) fields[realCol] = val == null ? "" : String(val);
+    if (!realCol || realCol.toLowerCase() === "title") return;
+    var formatted = formatValForMeta(colMeta[realCol], val, !!isJsonCol);
+    if (formatted !== undefined) {
+      fields[realCol] = formatted;
+    }
   }
+
   put("NumeroOCV", ocvObj.numero);
-  put("NumeroSecuencial", String(ocvObj.numeroSecuencial || ""));
+  put("NumeroSecuencial", ocvObj.numeroSecuencial);
   put("Estado", ocvObj.estado || "Vigente");
   put("FechaEmision", ocvObj.fechaEmision || "");
   put("EmitidoPor", ocvObj.emitidoPor || "");
@@ -5663,37 +5781,105 @@ function buildOcvSpFields(ocvObj) {
   put("Campos", ocvObj.campos || "");
   put("Zonas", ocvObj.zonas || "");
   put("Operadores", ocvObj.operadores || "");
-  put("CantidadCamiones", String(ocvObj.cantidadCamiones || 0));
+  put("CantidadCamiones", ocvObj.cantidadCamiones || 0);
   put("AsignacionesIds", JSON.stringify(ocvObj.asignacionesIds || []));
   put("MotivoAnulacion", ocvObj.motivoAnulacion || "");
   put("AnuladoPor", ocvObj.anuladoPor || "");
   put("FechaAnulacion", ocvObj.fechaAnulacion || "");
-  put("DatosJSON", jsonStr);
-  return fields;
+  if (colMap["datosjson"]) {
+    put("DatosJSON", jsonStr, true);
+  } else {
+    needsDriveSnapshot = true;
+  }
+
+  return { fields: fields, needsDriveSnapshot: needsDriveSnapshot };
 }
 
 async function spWriteOcvWithRetry(listId, itemId, ocvObj) {
-  var fields = buildOcvSpFields(ocvObj);
+  var built = buildOcvSpFields(ocvObj);
+  var fields = built.fields;
+  var savedDriveSnap = false;
+  if (built.needsDriveSnapshot) {
+    await ocvSaveSnapshotToDrive(ocvObj);
+    savedDriveSnap = true;
+  }
+
   var url = "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/items" + (itemId ? ("/" + itemId + "/fields") : "");
   var method = itemId ? "PATCH" : "POST";
 
-  for (var attempt = 0; attempt < 15; attempt++) {
-    var bodyObj = itemId ? fields : { fields: fields };
+  async function trySend(payloadFields) {
+    var bodyObj = itemId ? payloadFields : { fields: payloadFields };
     var res = await fetch(url, {
       method: method,
       headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
       body: JSON.stringify(bodyObj)
     });
-    if (res.ok) {
-      return await res.json();
-    }
-    var errText = await res.text();
-    var m = errText.match(/Field '([^']+)' is not recognized/i);
+    if (res.ok) return { ok: true, data: await res.json() };
+    return { ok: false, status: res.status, text: await res.text() };
+  }
+
+  for (var attempt = 0; attempt < 15; attempt++) {
+    var r = await trySend(fields);
+    if (r.ok) return r.data;
+
+    var m = r.text.match(/Field '([^']+)' is not recognized/i);
     if (m && m[1] && fields.hasOwnProperty(m[1])) {
       delete fields[m[1]];
       continue;
     }
-    throw new Error("SharePoint OCV HTTP " + res.status + ": " + errText.slice(0, 220));
+
+    // Si SharePoint devuelve HTTP 400 (badArgument) por algún tipo/longitud de columna inesperado,
+    // primero eliminamos strings vacíos y luego aislamos la columna conflictiva guardando el snapshot completo en Drive.
+    if (r.status === 400) {
+      if (!savedDriveSnap) {
+        await ocvSaveSnapshotToDrive(ocvObj);
+        savedDriveSnap = true;
+      }
+      var strippedEmpty = false;
+      Object.keys(fields).forEach(function(k) {
+        if (k !== "Title" && fields[k] === "") {
+          delete fields[k];
+          strippedEmpty = true;
+        }
+      });
+      if (strippedEmpty) continue;
+
+      // Probar descartar la columna problemática (empezando por DatosJSON o la más larga / fechas / números)
+      var colKeys = Object.keys(fields).filter(function(k) { return k !== "Title"; });
+      if (colKeys.length > 0) {
+        var removedOne = false;
+        for (var ci = 0; ci < colKeys.length; ci++) {
+          var testFields = Object.assign({}, fields);
+          delete testFields[colKeys[ci]];
+          var probe = await trySend(testFields);
+          if (probe.ok) return probe.data;
+        }
+        // Si fallan varias columnas a la vez, enviar solo los campos seguros uno por uno o mínimo Title
+        var minRes = await trySend({ Title: fields.Title });
+        if (minRes.ok) {
+          // Intentar enriquecer con las columnas individuales que sí acepta SharePoint
+          var createdId = itemId || (minRes.data && minRes.data.id);
+          if (createdId) {
+            var patchUrl = "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/items/" + createdId + "/fields";
+            for (var pi = 0; pi < colKeys.length; pi++) {
+              var singleObj = {};
+              singleObj[colKeys[pi]] = fields[colKeys[pi]];
+              try {
+                await fetch(patchUrl, {
+                  method: "PATCH",
+                  headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
+                  body: JSON.stringify(singleObj)
+                });
+              } catch (eSingle) {}
+            }
+          }
+          return minRes.data;
+        }
+        if (removedOne) continue;
+      }
+    }
+
+    throw new Error("SharePoint OCV HTTP " + r.status + ": " + r.text.slice(0, 220));
   }
   throw new Error("No se pudo guardar la OCV en SharePoint tras varios intentos.");
 }
@@ -5703,6 +5889,31 @@ async function cargarOcvsDesdeFuente(autoCreateList) {
   if (listId) {
     var items = await spGetListItems(listId, 999);
     var parsedList = items.map(parseOcvSpItem).filter(function(o) { return !isOcvTemplateRow(o); });
+
+    // Hidratar asignaciones desde snapshot auxiliar en Drive si alguna fila tuvo DatosJSON truncado/omitido
+    var needsHydrate = parsedList.some(function(o) { return !o.asignaciones || o.asignaciones.length === 0; });
+    if (needsHydrate) {
+      var snapMap = await ocvReadSnapshotsMapFromDrive();
+      parsedList.forEach(function(o) {
+        var snap = snapMap[o.numero];
+        if (!snap) return;
+        if (!o.asignaciones || !o.asignaciones.length) o.asignaciones = snap.asignaciones || [];
+        if (!o.asignacionesIds || !o.asignacionesIds.length) o.asignacionesIds = snap.asignacionesIds || [];
+        if (!o.campos && snap.campos) o.campos = snap.campos;
+        if (!o.zonas && snap.zonas) o.zonas = snap.zonas;
+        if (!o.operadores && snap.operadores) o.operadores = snap.operadores;
+        if (!o.emitidoPor && snap.emitidoPor) o.emitidoPor = snap.emitidoPor;
+        if (!o.origen && snap.origen) o.origen = snap.origen;
+        if (!o.fechaEmision && snap.fechaEmision) o.fechaEmision = snap.fechaEmision;
+        if (!o.cantidadCamiones && snap.cantidadCamiones) o.cantidadCamiones = snap.cantidadCamiones;
+        if (snap.estado === "Anulada" && o.estado !== "Anulada") {
+          o.estado = "Anulada";
+          o.motivoAnulacion = o.motivoAnulacion || snap.motivoAnulacion || "";
+          o.anuladoPor = o.anuladoPor || snap.anuladoPor || "";
+          o.fechaAnulacion = o.fechaAnulacion || snap.fechaAnulacion || "";
+        }
+      });
+    }
 
     // Si existían OCVs en respaldo de SharePoint Drive, migrarlas automáticamente a la lista dedicada
     var driveOcvs = await ocvReadFromDrive();
