@@ -3845,8 +3845,8 @@ function renderPadronStatus() {
     html += "<div style='font-size:11.5px;color:#1e7e34;margin-top:6px;'>&#10003; Lista de SharePoint <strong>" + escHtml(CONFIG.ocvListName) + "</strong> conectada para OCV (ID: <code>" + escHtml(CONFIG.ocvListId) + "</code>).</div>";
   } else {
     html += "<div style='font-size:11.5px;color:#8a6d00;margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;'>" +
-            "<span>&#9432; La lista <strong>" + escHtml(CONFIG.ocvListName) + "</strong> aún no está conectada en SharePoint. Un usuario con permisos de edición de sitio puede crearla automáticamente con un clic.</span>" +
-            "<button class='btn btn-primary' style='font-size:11px;padding:4px 10px;' onclick='inicializarListaOcvManual()'>Crear / Conectar lista OCV</button></div>";
+            "<span>&#9432; La lista <strong>" + escHtml(CONFIG.ocvListName) + "</strong> aún no fue creada en SharePoint: las OCVs se guardan automáticamente en SharePoint Drive (<code>OCV_Registro/ocv_registro.json</code>) y migrarán solas apenas importes <code>Ordenes_Carga_Virtual_Plantilla.xlsx</code> como lista <code>Ordenes_Carga_Virtual</code>.</span>" +
+            "<button class='btn btn-primary' style='font-size:11px;padding:4px 10px;' onclick='inicializarListaOcvManual()'>Reintentar conexión</button></div>";
   }
   html += "</div>";
 
@@ -5478,6 +5478,73 @@ async function ensureOcvColumns(listId, createMissing) {
   }
 }
 
+var OCV_SP_DRIVE_PATH = "OCV_Registro/ocv_registro.json";
+
+function ocvDriveItemUrl(suffix) {
+  return "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId +
+    "/drive/root:/" + OCV_SP_DRIVE_PATH + (suffix || "");
+}
+
+function isOcvTemplateRow(ocv) {
+  var num = normStr((ocv && ocv.numero) || "");
+  return num === "ocv-ejemplo" || num === "ejemplo";
+}
+
+function sortOcvListDesc(list) {
+  return (list || []).slice().sort(function(a, b) {
+    if ((b.numeroSecuencial || 0) !== (a.numeroSecuencial || 0)) {
+      return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
+    }
+    return String(b.fechaEmision || "").localeCompare(String(a.fechaEmision || ""));
+  });
+}
+
+async function ocvReadFromDrive() {
+  try {
+    var metaRes = await fetch(
+      ocvDriveItemUrl("?$select=id,@microsoft.graph.downloadUrl"),
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (metaRes.status === 404) return [];
+    if (!metaRes.ok) return [];
+    var meta = await metaRes.json();
+    var dlUrl = meta["@microsoft.graph.downloadUrl"];
+    var contentRes = dlUrl
+      ? await fetch(dlUrl)
+      : await fetch(ocvDriveItemUrl(":/content"), { headers: { Authorization: "Bearer " + graphToken } });
+    if (!contentRes.ok) return [];
+    var data = await contentRes.json();
+    var arr = Array.isArray(data) ? data : (Array.isArray(data && data.items) ? data.items : []);
+    return arr.filter(function(o) { return o && !isOcvTemplateRow(o); });
+  } catch (e) {
+    console.warn("No se pudo leer OCV desde SharePoint Drive:", e);
+    return [];
+  }
+}
+
+async function ocvWriteToDrive(ocvList, extraMeta) {
+  var payload = Object.assign({
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    updatedBy: currentUser || "",
+    items: ocvList || []
+  }, extraMeta || {});
+  var res = await fetch(ocvDriveItemUrl(":/content"), {
+    method: "PUT",
+    headers: {
+      Authorization: "Bearer " + graphToken,
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    var errTxt = "";
+    try { errTxt = await res.text(); } catch (e) {}
+    throw new Error("SharePoint Drive OCV HTTP " + res.status + (errTxt ? (": " + errTxt.slice(0, 180)) : ""));
+  }
+  return await res.json();
+}
+
 async function inicializarListaOcvManual() {
   showToast("Verificando lista OCV en SharePoint...", "success");
   SP_COLS.ocvChecked = false;
@@ -5487,14 +5554,15 @@ async function inicializarListaOcvManual() {
     showToast("Lista " + CONFIG.ocvListName + " conectada en SharePoint", "success");
     cargarOcvsUI(false);
   } else {
-    showToast("No se pudo crear automáticamente. Creá la lista 'Ordenes_Carga_Virtual' en SharePoint y reintentá.", "error");
+    showToast("Lista 'Ordenes_Carga_Virtual' aún no encontrada. Se sigue usando respaldo automático en SharePoint Drive hasta que importes la plantilla Excel.", "success");
   }
 }
 
 function parseOcvSpItem(spItem) {
   var f = (spItem && spItem.fields) || {};
   var jsonData = {};
-  var rawJson = f.DatosJSON || f.datosjson || "";
+  var datosJsonCol = (SP_COLS.ocvColMap && SP_COLS.ocvColMap["datosjson"]) || "DatosJSON";
+  var rawJson = f[datosJsonCol] || f.DatosJSON || f.datosjson || "";
   if (rawJson) {
     try { jsonData = JSON.parse(rawJson); } catch (e) { jsonData = {}; }
   }
@@ -5630,20 +5698,46 @@ async function spWriteOcvWithRetry(listId, itemId, ocvObj) {
   throw new Error("No se pudo guardar la OCV en SharePoint tras varios intentos.");
 }
 
+async function cargarOcvsDesdeFuente(autoCreateList) {
+  var listId = await ensureOcvList(!!autoCreateList);
+  if (listId) {
+    var items = await spGetListItems(listId, 999);
+    var parsedList = items.map(parseOcvSpItem).filter(function(o) { return !isOcvTemplateRow(o); });
+
+    // Si existían OCVs en respaldo de SharePoint Drive, migrarlas automáticamente a la lista dedicada
+    var driveOcvs = await ocvReadFromDrive();
+    if (driveOcvs.length > 0) {
+      var existingNums = {};
+      parsedList.forEach(function(o) { existingNums[normStr(o.numero)] = true; });
+      var migratedAny = false;
+      for (var i = 0; i < driveOcvs.length; i++) {
+        var dOcv = driveOcvs[i];
+        if (!dOcv || existingNums[normStr(dOcv.numero)]) continue;
+        try {
+          var created = await spWriteOcvWithRetry(listId, null, dOcv);
+          if (created && created.id) dOcv.spId = String(created.id);
+          parsedList.push(dOcv);
+          existingNums[normStr(dOcv.numero)] = true;
+          migratedAny = true;
+        } catch (eMig) {
+          console.warn("No se pudo migrar OCV " + dOcv.numero + " a la lista:", eMig);
+        }
+      }
+      if (migratedAny || driveOcvs.length > 0) {
+        try { await ocvWriteToDrive([], { migratedToListId: listId }); } catch (eClr) {}
+      }
+    }
+    return { source: "list", listId: listId, ocvs: sortOcvListDesc(parsedList) };
+  }
+
+  var fromDrive = await ocvReadFromDrive();
+  return { source: "drive", listId: null, ocvs: sortOcvListDesc(fromDrive) };
+}
+
 async function cargarOcvsCacheSilencioso() {
   try {
-    var listId = await ensureOcvList(false);
-    if (!listId) {
-      OCV_CACHE = [];
-      return;
-    }
-    var items = await spGetListItems(listId, 999);
-    OCV_CACHE = items.map(parseOcvSpItem).sort(function(a, b) {
-      if ((b.numeroSecuencial || 0) !== (a.numeroSecuencial || 0)) {
-        return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
-      }
-      return String(b.fechaEmision || "").localeCompare(String(a.fechaEmision || ""));
-    });
+    var res = await cargarOcvsDesdeFuente(false);
+    OCV_CACHE = res.ocvs || [];
   } catch (e) {
     console.warn("No se pudieron cargar OCVs:", e);
   }
@@ -5651,22 +5745,12 @@ async function cargarOcvsCacheSilencioso() {
 
 async function cargarOcvsUI(showToastFeedback) {
   try {
-    var listId = await ensureOcvList(true);
     if (!PEDIDOS_RAW_CACHE.length) {
       var allPed = await spGetListItems(CONFIG.sharepointListId, 999).catch(function() { return []; });
       PEDIDOS_RAW_CACHE = allPed.filter(function(i) { return !isAsignacionFallbackItem(i); });
     }
-    if (listId) {
-      var items = await spGetListItems(listId, 999);
-      OCV_CACHE = items.map(parseOcvSpItem).sort(function(a, b) {
-        if ((b.numeroSecuencial || 0) !== (a.numeroSecuencial || 0)) {
-          return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
-        }
-        return String(b.fechaEmision || "").localeCompare(String(a.fechaEmision || ""));
-      });
-    } else {
-      OCV_CACHE = [];
-    }
+    var res = await cargarOcvsDesdeFuente(true);
+    OCV_CACHE = res.ocvs || [];
     poblarFiltrosOcv();
     renderOcvHistorial("operador");
     renderOcvHistorial("logistica");
@@ -5943,14 +6027,9 @@ async function confirmarEmitirOcv() {
   if (btn) { btn.disabled = true; btn.textContent = "Emitiendo OCV..."; }
 
   try {
-    var listId = await ensureOcvList(true);
-    if (!listId) {
-      throw new Error("No se encontró ni pudo crearse la lista 'Ordenes_Carga_Virtual' en SharePoint. Verificá en Datos Maestros.");
-    }
-
-    // Lectura en vivo para correlativo exacto y prevención de duplicados concurrentes
-    var liveItems = await spGetListItems(listId, 999);
-    var liveOcvs = liveItems.map(parseOcvSpItem);
+    // Lectura en vivo (Lista SharePoint si existe; si no, SharePoint Drive compartido)
+    var fuente = await cargarOcvsDesdeFuente(true);
+    var liveOcvs = fuente.ocvs || [];
     var liveVigMap = {};
     liveOcvs.forEach(function(o) {
       if (o.estado === "Vigente") {
@@ -5977,7 +6056,7 @@ async function confirmarEmitirOcv() {
     var operadores = uniqNonEmpty(snapshots.map(function(s) { return s.usuarioPedido; }));
 
     var newOcv = {
-      spId: "",
+      spId: "DRV-" + numero,
       numero: numero,
       numeroSecuencial: nextSeq,
       estado: "Vigente",
@@ -5995,8 +6074,12 @@ async function confirmarEmitirOcv() {
       fechaAnulacion: ""
     };
 
-    var created = await spWriteOcvWithRetry(listId, null, newOcv);
-    if (created && created.id) newOcv.spId = String(created.id);
+    if (fuente.source === "list" && fuente.listId) {
+      var created = await spWriteOcvWithRetry(fuente.listId, null, newOcv);
+      if (created && created.id) newOcv.spId = String(created.id);
+    } else {
+      await ocvWriteToDrive(sortOcvListDesc([newOcv].concat(liveOcvs)));
+    }
 
     // Limpiar selección usada y actualizar caches/vistas
     asigIds.forEach(function(id) {
@@ -6092,14 +6175,27 @@ async function confirmarAnularOcv() {
 
   try {
     var listId = await ensureOcvList(false);
-    if (!listId) throw new Error("No se encontró la lista Ordenes_Carga_Virtual en SharePoint.");
     var updated = Object.assign({}, ocv, {
       estado: "Anulada",
       motivoAnulacion: motivo,
       anuladoPor: currentUser || "",
       fechaAnulacion: new Date().toISOString()
     });
-    await spWriteOcvWithRetry(listId, ocv.spId, updated);
+    if (listId && String(ocv.spId || "").indexOf("DRV-") !== 0) {
+      await spWriteOcvWithRetry(listId, ocv.spId, updated);
+    } else {
+      var liveDrive = await ocvReadFromDrive();
+      var foundDrive = false;
+      liveDrive = liveDrive.map(function(item) {
+        if (String(item.spId) === String(ocv.spId) || item.numero === ocv.numero) {
+          foundDrive = true;
+          return updated;
+        }
+        return item;
+      });
+      if (!foundDrive) liveDrive.unshift(updated);
+      await ocvWriteToDrive(sortOcvListDesc(liveDrive));
+    }
     Object.assign(ocv, updated);
     cerrarDialogOcv("dialogAnularOcv");
     _ocvAnularTargetId = null;
