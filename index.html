@@ -1229,8 +1229,10 @@ dialog.ocv-dialog::backdrop {
             <span class="albor-ref-pill" id="alborRefStatus">Cargando referencias...</span>
             <button type="button" class="btn btn-dark" id="btnAlborFromAsig" style="font-size:12px;padding:7px 12px;">Traer desde Asignaciones</button>
             <button type="button" class="btn btn-secondary" id="btnAlborUploadRefs" style="font-size:12px;padding:7px 12px;">Actualizar Referencias (.xlsx)</button>
+            <button type="button" class="btn btn-secondary" id="btnAlborUploadChoferes" style="font-size:12px;padding:7px 12px;">Actualizar Padrón Choferes (.xlsx)</button>
             <button type="button" class="btn btn-danger" id="btnAlborResetRefs" style="font-size:12px;padding:7px 12px;display:none;">Restaurar base</button>
             <input type="file" id="inpAlborRefs" accept=".xlsx,.xls" class="visually-hidden">
+            <input type="file" id="inpAlborChoferes" accept=".xlsx,.xls" class="visually-hidden">
           </div>
         </div>
 
@@ -1362,11 +1364,23 @@ dialog.ocv-dialog::backdrop {
                 <div class="albor-field">
                   <label for="albor_chofer">Chofer (CUIT) <span class="albor-req" aria-hidden="true">*</span></label>
                   <div class="albor-combo" data-combo-key="chofer">
-                    <input type="text" id="albor_chofer" name="chofer" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Buscar nombre o CUIT de chofer..." data-error="err_albor_chofer">
+                    <input type="text" id="albor_chofer" name="chofer" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Buscar nombre, CUIT o patente..." data-error="err_albor_chofer">
                     <div class="albor-combo-tools"><span class="albor-combo-ok" aria-hidden="true">✓</span><button type="button" class="albor-combo-clear" aria-label="Limpiar chofer">×</button></div>
                     <ul class="albor-combo-list" role="listbox" aria-label="Opciones de chofer"></ul>
                   </div>
                   <div id="err_albor_chofer" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Elegí un chofer válido de Referencias.</div>
+                </div>
+
+                <div class="albor-field">
+                  <label for="albor_patenteCamion">Patente Camión (Albor)</label>
+                  <span id="hint_albor_patenteCamion" class="albor-hint">Referencia visual del padrón Albor (no se exporta al Excel).</span>
+                  <input type="text" id="albor_patenteCamion" readonly aria-describedby="hint_albor_patenteCamion" value="-" style="background:#f3f4f6;color:var(--dark);font-family:monospace;font-weight:700;letter-spacing:0.04em;cursor:default;">
+                </div>
+
+                <div class="albor-field">
+                  <label for="albor_patenteAcoplado">Patente Acoplado (Albor)</label>
+                  <span id="hint_albor_patenteAcoplado" class="albor-hint">Referencia visual del padrón Albor (no se exporta al Excel).</span>
+                  <input type="text" id="albor_patenteAcoplado" readonly aria-describedby="hint_albor_patenteAcoplado" value="-" style="background:#f3f4f6;color:var(--dark);font-family:monospace;font-weight:700;letter-spacing:0.04em;cursor:default;">
                 </div>
 
                 <div class="albor-field">
@@ -1430,6 +1444,12 @@ dialog.ocv-dialog::backdrop {
                 <div class="albor-field">
                   <span class="albor-field-legend">Realiza la solicitud como Productor <span class="albor-req" aria-hidden="true">*</span></span>
                   <div class="albor-radio-group" id="albor_comoProductorGroup"></div>
+                </div>
+              </div>
+              <div class="albor-preload-warn" id="alborPatenteWarn" role="status">
+                <div class="albor-preload-warn-head">
+                  <span id="alborPatenteWarnText"></span>
+                  <button type="button" class="albor-chip-btn" id="btnAlborDismissPatWarn" aria-label="Ocultar aviso de patente">Ocultar</button>
                 </div>
               </div>
             </fieldset>
@@ -1751,7 +1771,7 @@ dialog.ocv-dialog::backdrop {
           <div class="field" style="flex:1.5;min-width:220px;">
             <label for="asigChofer">Nombre del Chofer (Padrón Albor o manual)</label>
             <div class="albor-combo" id="asigChoferCombo">
-              <input type="text" id="asigChofer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Buscar por nombre o CUIT, o escribir manual...">
+              <input type="text" id="asigChofer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Buscar por nombre, CUIT o patente, o escribir manual...">
               <ul class="albor-combo-list" id="asigChoferList" role="listbox" aria-label="Sugerencias de choferes"></ul>
             </div>
           </div>
@@ -7064,18 +7084,83 @@ async function alborIdbDelete(key) {
   } catch (e) {}
 }
 
+function alborExtractCuitDigits(raw) {
+  var s = String(raw == null ? "" : raw).trim();
+  if (!s) return "";
+  var parenMatch = s.match(/\(([\d\-]+)\)/);
+  if (parenMatch) return parenMatch[1].replace(/\D/g, "");
+  return s.replace(/\D/g, "");
+}
+
+function alborNormPatenteCmp(p) {
+  return String(p == null ? "" : p).toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function alborGetChoferPatentes(rawChoferOrCuit) {
+  var digits = alborExtractCuitDigits(rawChoferOrCuit);
+  var map = (ALBOR_STATE.refs && ALBOR_STATE.refs.choferPatentes) || {};
+  if (digits && map[digits]) {
+    var entry = map[digits];
+    return {
+      patente: String(entry[0] || "").trim().toUpperCase(),
+      acoplado: String(entry[1] || "").trim().toUpperCase()
+    };
+  }
+  return { patente: "", acoplado: "" };
+}
+
+function alborUpdateChoferPatentesDisplay(rawVal) {
+  var camEl = document.getElementById("albor_patenteCamion");
+  var acoEl = document.getElementById("albor_patenteAcoplado");
+  if (!camEl && !acoEl) return;
+  var val = rawVal !== undefined ? rawVal : ((document.getElementById("albor_chofer") || {}).value || "");
+  var pat = alborGetChoferPatentes(val);
+  if (camEl) camEl.value = pat.patente || "-";
+  if (acoEl) acoEl.value = pat.acoplado || "-";
+}
+
+function alborShowPatenteWarn(htmlMsg) {
+  var box = document.getElementById("alborPatenteWarn");
+  var txt = document.getElementById("alborPatenteWarnText");
+  if (!box || !txt) return;
+  txt.innerHTML = htmlMsg;
+  box.classList.add("open");
+}
+
+function alborHidePatenteWarn() {
+  var box = document.getElementById("alborPatenteWarn");
+  if (box) box.classList.remove("open");
+}
+
 function alborBuildRefIndexes(refs) {
   ALBOR_STATE.refs = refs;
   ALBOR_STATE.refIndex = {};
   ALBOR_STATE.refSet = {};
   var lists = (refs && refs.lists) || {};
+  var patMap = (refs && refs.choferPatentes) || {};
   Object.keys(lists).forEach(function(listKey) {
     var arr = Array.isArray(lists[listKey]) ? lists[listKey] : [];
     var idxArr = new Array(arr.length);
     var setObj = Object.create(null);
     for (var i = 0; i < arr.length; i++) {
       var raw = String(arr[i]).trim();
-      idxArr[i] = { raw: raw, norm: normStr(raw) };
+      var normVal = normStr(raw);
+      if (listKey === "chofer") {
+        var digits = alborExtractCuitDigits(raw);
+        var patEntry = digits ? patMap[digits] : null;
+        var extra = [digits];
+        if (patEntry) {
+          if (patEntry[0]) {
+            extra.push(patEntry[0], alborNormPatenteCmp(patEntry[0]));
+          }
+          if (patEntry[1]) {
+            extra.push(patEntry[1], alborNormPatenteCmp(patEntry[1]));
+          }
+        }
+        var extraStr = extra.filter(Boolean).join(" ");
+        if (extraStr) normVal = normStr(raw + " " + extraStr);
+      }
+      idxArr[i] = { raw: raw, norm: normVal };
       setObj[raw] = true;
     }
     ALBOR_STATE.refIndex[listKey] = idxArr;
@@ -7220,18 +7305,20 @@ function alborUpdateRefBadge() {
   }
   var cultivosN = (ALBOR_STATE.refs.lists.cultivo || []).length;
   var chofN = (ALBOR_STATE.refs.lists.chofer || []).length;
+  var patN = ALBOR_STATE.refs.choferPatentes ? Object.keys(ALBOR_STATE.refs.choferPatentes).length : 0;
+  var patTag = patN ? (" (" + patN + " c/ patente)") : "";
   var when = alborFmtShortDateTime(ALBOR_STATE.refs.updatedAt || ALBOR_STATE.refs.version);
   var who = ALBOR_STATE.refs.updatedBy ? (" por " + ALBOR_STATE.refs.updatedBy) : "";
   if (ALBOR_STATE.refsSource === "sharepoint") {
-    badge.textContent = "Catálogo compartido (SharePoint" + who + (when ? " · " + when : "") + ") · " + cultivosN + " cultivos, " + chofN + " choferes";
+    badge.textContent = "Catálogo compartido (SharePoint" + who + (when ? " · " + when : "") + ") · " + cultivosN + " cultivos, " + chofN + " choferes" + patTag;
     badge.className = "albor-ref-pill custom";
     if (btnReset) btnReset.style.display = "inline-flex";
   } else if (ALBOR_STATE.refsSource === "local") {
-    badge.textContent = "Catálogo local (" + (ALBOR_STATE.refs.source || "Excel") + ") · " + cultivosN + " cultivos, " + chofN + " choferes";
+    badge.textContent = "Catálogo local (" + (ALBOR_STATE.refs.source || "Excel") + ") · " + cultivosN + " cultivos, " + chofN + " choferes" + patTag;
     badge.className = "albor-ref-pill custom";
     if (btnReset) btnReset.style.display = "inline-flex";
   } else {
-    badge.textContent = "Catálogo base (" + cultivosN + " cultivos · " + chofN + " choferes)";
+    badge.textContent = "Catálogo base (" + cultivosN + " cultivos · " + chofN + " choferes" + patTag + ")";
     badge.className = "albor-ref-pill";
     if (btnReset) btnReset.style.display = "none";
   }
@@ -7254,12 +7341,15 @@ async function loadAlborReferencias(forceReloadBase) {
         // Si el catálogo base del repositorio es más reciente que el subido antes a SharePoint, usar el base nuevo
         if (!baseForCompare || !baseVer || (spVer && spVer >= baseVer)) {
           if (baseForCompare && baseForCompare.lists) {
-            // Completar listas secundarias de Referencias si el payload previo no las traía
+            // Completar listas secundarias de Referencias y patentes si el payload previo no las traía
             Object.keys(baseForCompare.lists).forEach(function(k) {
               if (!sp.payload.lists[k]) sp.payload.lists[k] = baseForCompare.lists[k];
             });
             if (!sp.payload.refHeaders) sp.payload.refHeaders = baseForCompare.refHeaders;
             if (!sp.payload.refColKeys) sp.payload.refColKeys = baseForCompare.refColKeys;
+            if (!sp.payload.choferPatentes && baseForCompare.choferPatentes) {
+              sp.payload.choferPatentes = baseForCompare.choferPatentes;
+            }
           }
           ALBOR_STATE.isCustomRefs = true;
           ALBOR_STATE.refsSource = "sharepoint";
@@ -7369,6 +7459,7 @@ async function importAlborRefsFromExcel(file) {
     });
 
     var nowIso = new Date().toISOString();
+    var existingPatentes = (ALBOR_STATE.refs && ALBOR_STATE.refs.choferPatentes) ? ALBOR_STATE.refs.choferPatentes : {};
     var payload = {
       version: nowIso,
       source: file.name,
@@ -7377,8 +7468,12 @@ async function importAlborRefsFromExcel(file) {
       headers: rawHeaders,
       refHeaders: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[1]; }),
       refColKeys: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[0]; }),
-      lists: lists
+      lists: lists,
+      choferPatentes: existingPatentes
     };
+    if (ALBOR_STATE.refs && ALBOR_STATE.refs.padronChoferesSource) {
+      payload.padronChoferesSource = ALBOR_STATE.refs.padronChoferesSource;
+    }
 
     var savedToSp = false;
     var spErrMsg = "";
@@ -7401,6 +7496,8 @@ async function importAlborRefsFromExcel(file) {
     alborUpdateRefBadge();
     alborPopulateStaticControls(true);
     alborRefreshAllComboStates();
+    alborUpdateChoferPatentesDisplay();
+    if (typeof asigRebuildHybridIndexes === "function") asigRebuildHybridIndexes();
 
     if (savedToSp) {
       showToast("Referencias actualizadas en SharePoint para todo el equipo (" + file.name + ")", "success");
@@ -7410,6 +7507,144 @@ async function importAlborRefsFromExcel(file) {
   } catch (err) {
     console.error(err);
     showToast("Error leyendo Referencias: " + err.message, "error");
+  }
+}
+
+async function importAlborPadronChoferesFromExcel(file) {
+  if (!file) return;
+  try {
+    if (!ALBOR_STATE.refs) {
+      await loadAlborReferencias(false);
+    }
+    if (!ALBOR_STATE.refs) {
+      showToast("Primero deben cargarse las Referencias base de Albor.", "error");
+      return;
+    }
+    showToast("Procesando padrón de choferes (" + file.name + ")...", "success");
+    var buf = await file.arrayBuffer();
+    var wb = XLSX.read(buf, { type: "array" });
+    var ws = wb.Sheets["Albor"] || wb.Sheets[wb.SheetNames[0]];
+    if (!ws) {
+      showToast("El archivo no tiene hojas legibles.", "error");
+      return;
+    }
+    var matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    if (matrix.length < 2) {
+      showToast("El archivo de choferes está vacío.", "error");
+      return;
+    }
+    var hdrs = (matrix[0] || []).map(function(h) { return normStr(h); });
+    function findHdrIdx(cands, exclude) {
+      var excl = exclude || [];
+      for (var c = 0; c < cands.length; c++) {
+        for (var i = 0; i < hdrs.length; i++) {
+          if (hdrs[i] === cands[c]) return i;
+        }
+      }
+      for (var c2 = 0; c2 < cands.length; c2++) {
+        for (var j = 0; j < hdrs.length; j++) {
+          if (hdrs[j].indexOf(cands[c2]) !== -1 && !excl.some(function(ex) { return hdrs[j].indexOf(ex) !== -1; })) {
+            return j;
+          }
+        }
+      }
+      return -1;
+    }
+
+    var cuitIdx = findHdrIdx(["cuit"]);
+    var patIdx = findHdrIdx(["patente", "patente_camion", "patente camion", "chasis"], ["acoplado"]);
+    var acoIdx = findHdrIdx(["patente_acoplado", "patente acoplado", "acoplado"]);
+    var nomIdx = findHdrIdx(["nombre", "chofer"]);
+    var actIdx = findHdrIdx(["activo"]);
+
+    if (cuitIdx === -1 || patIdx === -1) {
+      showToast("No se encontraron las columnas 'CUIT' y 'Patente' en " + file.name + ".", "error");
+      return;
+    }
+
+    var newPatMap = {};
+    var existingChoferList = Array.isArray(ALBOR_STATE.refs.lists.chofer) ? ALBOR_STATE.refs.lists.chofer.slice() : [];
+    var existingCuits = Object.create(null);
+    existingChoferList.forEach(function(ch) {
+      var d = alborExtractCuitDigits(ch);
+      if (d) existingCuits[d] = true;
+    });
+
+    var patCount = 0;
+    var addedChoferes = 0;
+    for (var r = 1; r < matrix.length; r++) {
+      var row = matrix[r];
+      if (!row) continue;
+      var rawCuit = String(row[cuitIdx] == null ? "" : row[cuitIdx]).trim();
+      var digits = rawCuit.replace(/\D/g, "");
+      if (digits.length < 8) continue;
+      var pat = String(row[patIdx] == null ? "" : row[patIdx]).trim().toUpperCase();
+      var aco = acoIdx !== -1 ? String(row[acoIdx] == null ? "" : row[acoIdx]).trim().toUpperCase() : "";
+      if (pat || aco) {
+        newPatMap[digits] = [pat, aco];
+        patCount++;
+      }
+      var isActivo = actIdx === -1 || normStr(row[actIdx]) !== "no";
+      if (isActivo && nomIdx !== -1 && !existingCuits[digits]) {
+        var nom = String(row[nomIdx] == null ? "" : row[nomIdx]).trim();
+        if (nom) {
+          existingChoferList.push(nom + " (" + rawCuit + ")");
+          existingCuits[digits] = true;
+          addedChoferes++;
+        }
+      }
+    }
+
+    if (!patCount) {
+      showToast("No se encontraron choferes con CUIT y Patente válidos en " + file.name + ".", "error");
+      return;
+    }
+
+    var nowIso = new Date().toISOString();
+    var newLists = Object.assign({}, ALBOR_STATE.refs.lists, { chofer: existingChoferList });
+    var payload = Object.assign({}, ALBOR_STATE.refs, {
+      version: nowIso,
+      updatedBy: currentUser || "Usuario",
+      updatedAt: nowIso,
+      padronChoferesSource: file.name,
+      lists: newLists,
+      choferPatentes: newPatMap
+    });
+    delete payload._localOnly;
+    delete payload._spEtag;
+
+    var savedToSp = false;
+    var spErrMsg = "";
+    try {
+      showToast("Subiendo padrón de choferes a SharePoint para todo el equipo...", "success");
+      var up = await alborUploadRefsToSharePoint(payload);
+      payload._spEtag = up.eTag || nowIso;
+      savedToSp = true;
+    } catch (spErr) {
+      console.error("Error subiendo padrón de choferes a SharePoint:", spErr);
+      spErrMsg = spErr.message || String(spErr);
+      payload._localOnly = true;
+    }
+
+    try { await alborIdbSet(ALBOR_IDB_KEY, payload); } catch (e) {}
+    ALBOR_STATE.isCustomRefs = true;
+    ALBOR_STATE.refsSource = savedToSp ? "sharepoint" : "local";
+    ALBOR_STATE.spEtag = savedToSp ? (payload._spEtag || null) : null;
+    alborBuildRefIndexes(payload);
+    alborUpdateRefBadge();
+    alborRefreshAllComboStates();
+    alborUpdateChoferPatentesDisplay();
+    if (typeof asigRebuildHybridIndexes === "function") asigRebuildHybridIndexes();
+
+    var extraMsg = addedChoferes ? (" (+" + addedChoferes + " choferes nuevos)") : "";
+    if (savedToSp) {
+      showToast("Padrón actualizado en SharePoint: " + patCount + " patentes" + extraMsg, "success");
+    } else {
+      showToast("Padrón guardado solo en este navegador (" + patCount + " patentes; SharePoint: " + spErrMsg + ")", "error");
+    }
+  } catch (err) {
+    console.error(err);
+    showToast("Error leyendo Padrón Choferes: " + err.message, "error");
   }
 }
 
@@ -7425,6 +7660,8 @@ async function resetAlborRefsToDefault() {
     await loadAlborReferencias(true);
     alborPopulateStaticControls(true);
     alborRefreshAllComboStates();
+    alborUpdateChoferPatentesDisplay();
+    if (typeof asigRebuildHybridIndexes === "function") asigRebuildHybridIndexes();
     showToast(isShared ? "Catálogo base restaurado para todo el equipo" : "Catálogo restaurado a la versión base", "success");
   } catch (err) {
     console.error(err);
@@ -7557,6 +7794,7 @@ function setAlborComboValue(fieldKey, val) {
   combo.input.value = val ? String(val).trim() : "";
   alborValidateComboInput(fieldKey);
   alborSyncAria(combo.input, false, false);
+  if (fieldKey === "chofer") alborUpdateChoferPatentesDisplay(combo.input.value);
 }
 
 function alborRefreshAllComboStates() {
@@ -7591,7 +7829,15 @@ function alborInitCombos() {
       } else {
         var html = "";
         for (var i = 0; i < opts.length; i++) {
-          html += "<li class=\"albor-combo-opt" + (i === 0 ? " active" : "") + "\" role=\"option\" data-idx=\"" + i + "\">" + escHtml(opts[i]) + "</li>";
+          var labelHtml = escHtml(opts[i]);
+          if (key === "chofer") {
+            var pInfo = alborGetChoferPatentes(opts[i]);
+            var pParts = [pInfo.patente, pInfo.acoplado].filter(Boolean);
+            if (pParts.length) {
+              labelHtml += " <span class=\"mono-tag\" style=\"margin-left:6px;\">" + escHtml(pParts.join(" · ")) + "</span>";
+            }
+          }
+          html += "<li class=\"albor-combo-opt" + (i === 0 ? " active" : "") + "\" role=\"option\" data-idx=\"" + i + "\">" + labelHtml + "</li>";
         }
         listEl.innerHTML = html;
       }
@@ -7604,6 +7850,10 @@ function alborInitCombos() {
       alborValidateComboInput(key);
       alborSyncAria(input, false, false);
       closeList();
+      if (key === "chofer") {
+        alborUpdateChoferPatentesDisplay(input.value);
+        alborHidePatenteWarn();
+      }
       if (key === "cultivo" || key === "especie") alborCheckDismissPreloadWarn();
     }
 
@@ -7618,6 +7868,10 @@ function alborInitCombos() {
       var setObj = ALBOR_STATE.refSet[field.refList] || {};
       wrap.classList.toggle("matched", Boolean(setObj[input.value.trim()]));
       alborSyncAria(input, false, false);
+      if (key === "chofer") {
+        alborUpdateChoferPatentesDisplay(input.value);
+        alborHidePatenteWarn();
+      }
       renderList();
     });
 
@@ -7680,6 +7934,10 @@ function alborInitCombos() {
         input.value = "";
         alborValidateComboInput(key);
         alborSyncAria(input, false, false);
+        if (key === "chofer") {
+          alborUpdateChoferPatentesDisplay("");
+          alborHidePatenteWarn();
+        }
         input.focus();
         renderList();
       });
@@ -7856,6 +8114,7 @@ function alborClearForm(keepFixed) {
   var banner = document.getElementById("alborEditBanner");
   if (banner) banner.classList.remove("open");
   alborHidePreloadWarn();
+  alborHidePatenteWarn();
   var btnSub = document.getElementById("btnAlborSubmit");
   if (btnSub) btnSub.textContent = "+ Agregar al lote";
 
@@ -8473,6 +8732,7 @@ function precargarDesdeAsignacion(spId) {
   }
   if (!asig) return;
   alborHidePreloadWarn();
+  alborHidePatenteWarn();
 
   var loaded = [];
   var missing = [];
@@ -8507,8 +8767,27 @@ function precargarDesdeAsignacion(spId) {
   // Chofer y Transportista: limpiar siempre si la asignación no matchea para evitar arrastrar datos previos
   var mChofer = alborMatchChofer(asig.chofer, asig.cuitChofer);
   setAlborComboValue("chofer", mChofer || "");
-  if (mChofer) loaded.push("Chofer");
-  else if (asig.chofer || asig.cuitChofer) missing.push("Chofer");
+  if (mChofer) {
+    loaded.push("Chofer");
+    var albPat = alborGetChoferPatentes(mChofer);
+    var asigPatNorm = alborNormPatenteCmp(asig.patente);
+    var asigAcoNorm = alborNormPatenteCmp(asig.acoplado);
+    var albPatNorm = alborNormPatenteCmp(albPat.patente);
+    var albAcoNorm = alborNormPatenteCmp(albPat.acoplado);
+    var diffCam = Boolean(asigPatNorm && albPatNorm && asigPatNorm !== albPatNorm);
+    var diffAco = Boolean(asigAcoNorm && albAcoNorm && asigAcoNorm !== albAcoNorm);
+    if (diffCam || diffAco) {
+      var asigTxt = [asig.patente || "-", asig.acoplado || "-"].join(" / ");
+      var albTxt = [albPat.patente || "-", albPat.acoplado || "-"].join(" / ");
+      alborShowPatenteWarn(
+        "<strong>Atención — Patente distinta al padrón de Albor:</strong> en la asignación figura <code>" +
+        escHtml(asigTxt) + "</code>, pero en Albor este chofer tiene registrada <code>" +
+        escHtml(albTxt) + "</code> (Albor toma la patente de su propio maestro al importar)."
+      );
+    }
+  } else if (asig.chofer || asig.cuitChofer) {
+    missing.push("Chofer");
+  }
 
   var mTransp = alborMatchSingleOption("transportista", asig.transportista);
   setAlborComboValue("transportista", mTransp || "");
@@ -8890,6 +9169,25 @@ function alborBindUiEventsOnce() {
     if (f) importAlborRefsFromExcel(f);
     e.target.value = "";
   });
+  var btnUpChof = document.getElementById("btnAlborUploadChoferes");
+  if (btnUpChof) {
+    btnUpChof.addEventListener("click", function() {
+      var inp = document.getElementById("inpAlborChoferes");
+      if (inp) inp.click();
+    });
+  }
+  var inpChof = document.getElementById("inpAlborChoferes");
+  if (inpChof) {
+    inpChof.addEventListener("change", function(e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) importAlborPadronChoferesFromExcel(f);
+      e.target.value = "";
+    });
+  }
+  var btnDismissPatWarn = document.getElementById("btnAlborDismissPatWarn");
+  if (btnDismissPatWarn) {
+    btnDismissPatWarn.addEventListener("click", alborHidePatenteWarn);
+  }
   document.getElementById("btnAlborResetRefs").addEventListener("click", resetAlborRefsToDefault);
   document.getElementById("btnAlborFromAsig").addEventListener("click", abrirModalAlborAsignaciones);
   document.getElementById("btnCloseAlborAsigModal").addEventListener("click", function() {
@@ -8971,12 +9269,24 @@ function asigParseAlborChofer(raw) {
   var nombre = m ? m[1].trim() : s;
   var cuit = m ? m[2].trim() : "";
   var digits = cuit.replace(/\D/g, "");
+  var patInfo = alborGetChoferPatentes(digits || s);
+  var patParts = [
+    nombre,
+    cuit,
+    digits,
+    patInfo.patente,
+    alborNormPatenteCmp(patInfo.patente),
+    patInfo.acoplado,
+    alborNormPatenteCmp(patInfo.acoplado)
+  ].filter(Boolean);
   return {
     raw: s,
     nombre: nombre,
     cuit: cuit,
     cuitDigits: digits,
-    norm: normStr(nombre + " " + cuit + " " + digits)
+    patente: patInfo.patente,
+    acoplado: patInfo.acoplado,
+    norm: normStr(patParts.join(" "))
   };
 }
 
@@ -9146,12 +9456,18 @@ function asigBindHybridCombosOnce() {
     "asigChoferList",
     function() { return ASIG_HYBRID_STATE.choferes; },
     function(it) {
+      var patTags = [it.patente, it.acoplado].filter(Boolean).join(" · ");
       return "<strong>" + escHtml(it.nombre) + "</strong>" +
-        (it.cuit ? " <span class=\"mono-tag\" style=\"margin-left:6px;\">" + escHtml(it.cuit) + "</span>" : "");
+        (it.cuit ? " <span class=\"mono-tag\" style=\"margin-left:6px;\">" + escHtml(it.cuit) + "</span>" : "") +
+        (patTags ? " <span style=\"color:#555;font-size:11px;margin-left:6px;font-family:monospace;\">🚛 " + escHtml(patTags) + "</span>" : "");
     },
     function(it) {
       document.getElementById("asigChofer").value = it.nombre;
       if (it.cuit) document.getElementById("asigCuitChofer").value = it.cuit;
+      var patEl = document.getElementById("asigPatente");
+      var acoEl = document.getElementById("asigAcoplado");
+      if (patEl) patEl.value = it.patente || "";
+      if (acoEl) acoEl.value = it.acoplado || "";
     }
   );
 
@@ -9173,7 +9489,7 @@ function asigBindHybridCombosOnce() {
     }
   );
 
-  // Si escribe un CUIT del chofer que coincide en forma única con Albor y el nombre está vacío, completar el nombre
+  // Si escribe un CUIT del chofer que coincide en forma única con Albor y el nombre está vacío, completar nombre y patentes
   var cuitChEl = document.getElementById("asigCuitChofer");
   if (cuitChEl) {
     cuitChEl.addEventListener("blur", function() {
@@ -9185,6 +9501,10 @@ function asigBindHybridCombosOnce() {
       if (matches.length === 1) {
         chInput.value = matches[0].nombre;
         cuitChEl.value = matches[0].cuit;
+        var patEl = document.getElementById("asigPatente");
+        var acoEl = document.getElementById("asigAcoplado");
+        if (patEl) patEl.value = matches[0].patente || "";
+        if (acoEl) acoEl.value = matches[0].acoplado || "";
       }
     });
   }

@@ -6,6 +6,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ DEFAULT_CANDIDATES = [
     BASE_DIR / "ImportacionCosecha.xlsx",
 ]
 SOURCE_XLSX = next((p for p in DEFAULT_CANDIDATES if p.exists()), DEFAULT_CANDIDATES[-1])
+PADRON_CHOFERES_XLSX = BASE_DIR / "Padron_choferes.xlsx"
 OUTPUT_JSON = BASE_DIR / "albor_referencias.json"
 
 # Mapeo completo de las 38 columnas de la hoja 'Referencias' (1-based) a claves semanticas en JSON.
@@ -106,7 +108,61 @@ def dedup_preserve_order(values: list[str]) -> list[str]:
     return result
 
 
-def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPUT_JSON) -> dict:
+def load_padron_choferes_patentes(padron_path: Path = PADRON_CHOFERES_XLSX) -> dict[str, list[str]]:
+    """Lee Padron_choferes.xlsx y devuelve {cuit_digits: [PATENTE_CAMION, PATENTE_ACOPLADO]} en mayúsculas."""
+    if not padron_path or not padron_path.exists():
+        return {}
+    wb, tmp_path = load_workbook_safe(padron_path)
+    try:
+        ws = wb["Albor"] if "Albor" in wb.sheetnames else wb[wb.sheetnames[0]]
+        rows_iter = ws.iter_rows(values_only=True)
+        header_row = next(rows_iter, None)
+        if not header_row:
+            return {}
+        norm_headers = [str(h or "").strip().lower() for h in header_row]
+
+        def find_idx(candidates: list[str], exclude: list[str] | None = None) -> int | None:
+            excl = exclude or []
+            for cand in candidates:
+                for i, h in enumerate(norm_headers):
+                    if h == cand:
+                        return i
+            for cand in candidates:
+                for i, h in enumerate(norm_headers):
+                    if cand in h and not any(ex in h for ex in excl):
+                        return i
+            return None
+
+        cuit_idx = find_idx(["cuit"])
+        pat_idx = find_idx(["patente", "patente_camion", "patente camion", "chasis"], exclude=["acoplado"])
+        aco_idx = find_idx(["patente_acoplado", "patente acoplado", "acoplado"])
+        if cuit_idx is None or pat_idx is None:
+            raise ValueError(f"Columnas CUIT/Patente no encontradas en {padron_path.name}: {norm_headers}")
+
+        patentes_map: dict[str, list[str]] = {}
+        for row in rows_iter:
+            if not row or cuit_idx >= len(row):
+                continue
+            raw_cuit = str(row[cuit_idx] or "").strip()
+            digits = re.sub(r"\D", "", raw_cuit)
+            if len(digits) < 8:
+                continue
+            pat = str(row[pat_idx] or "").strip().upper() if pat_idx < len(row) else ""
+            aco = str(row[aco_idx] or "").strip().upper() if (aco_idx is not None and aco_idx < len(row)) else ""
+            if pat or aco:
+                patentes_map[digits] = [pat, aco]
+        return patentes_map
+    finally:
+        wb.close()
+        if tmp_path and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def build_referencias_json(
+    xlsx_path: Path = SOURCE_XLSX,
+    out_path: Path = OUTPUT_JSON,
+    padron_path: Path = PADRON_CHOFERES_XLSX,
+) -> dict:
     wb, tmp_path = load_workbook_safe(xlsx_path)
     try:
         ws_main = wb["Cosechas a importar"]
@@ -151,6 +207,7 @@ def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPU
 
         ref_headers = [hdr for _, hdr, _ in REF_COLUMNS_SPEC]
         ref_col_keys = [key for _, _, key in REF_COLUMNS_SPEC]
+        chofer_patentes = load_padron_choferes_patentes(padron_path)
 
         payload = {
             "version": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -159,7 +216,10 @@ def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPU
             "refHeaders": ref_headers,
             "refColKeys": ref_col_keys,
             "lists": lists,
+            "choferPatentes": chofer_patentes,
         }
+        if chofer_patentes and padron_path and padron_path.exists():
+            payload["padronChoferesSource"] = padron_path.name
 
         out_path.write_text(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
@@ -174,8 +234,13 @@ def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPU
 
 if __name__ == "__main__":
     src = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else SOURCE_XLSX
-    data = build_referencias_json(src)
+    padron = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else PADRON_CHOFERES_XLSX
+    data = build_referencias_json(src, OUTPUT_JSON, padron)
     size_kb = OUTPUT_JSON.stat().st_size / 1024
-    print(f"Generado {OUTPUT_JSON.name} desde {src.name} ({size_kb:.1f} KB), {len(data['headers'])} headers, {len(data['refHeaders'])} cols Referencias.")
+    print(
+        f"Generado {OUTPUT_JSON.name} desde {src.name} ({size_kb:.1f} KB), "
+        f"{len(data['headers'])} headers, {len(data['refHeaders'])} cols Referencias, "
+        f"{len(data.get('choferPatentes', {}))} patentes de choferes."
+    )
     for k, v in data["lists"].items():
         print(f"  - {k}: {len(v)} items")
