@@ -423,6 +423,22 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
   border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 12.5px; font-weight: 700;
 }
 .albor-edit-banner.open { display: flex; }
+.albor-preload-warn {
+  display: none; flex-direction: column; gap: 8px;
+  background: #fff8e1; border: 1.5px solid #f59e0b; color: #7c4700;
+  border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 12px; line-height: 1.4;
+}
+.albor-preload-warn.open { display: flex; }
+.albor-preload-warn-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+}
+.albor-preload-warn-head strong { color: #5c3200; }
+.albor-preload-warn .albor-chip-btn.suggest {
+  background: #fff; border-color: #d97706; color: #5c3200;
+}
+.albor-preload-warn .albor-chip-btn.suggest:hover {
+  background: var(--yellow-light); border-color: var(--dark);
+}
 .albor-lote-kpis {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px; margin-bottom: 14px;
@@ -940,7 +956,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                   <span class="albor-mode-dot" aria-hidden="true"></span>
                   <span>
                     <span class="albor-mode-title">COS_VEI — Cosecha y Venta Directa Importar</span>
-                    <span class="albor-mode-desc">Incluye contrato, turno opcional y actores comerciales/corredores (32 columnas).</span>
+                    <span class="albor-mode-desc">Incluye fecha comprobante/contable, contrato, numerador CPE, actores comerciales y observaciones opcionales.</span>
                   </span>
                 </label>
                 <label class="albor-mode-card">
@@ -948,7 +964,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                   <span class="albor-mode-dot" aria-hidden="true"></span>
                   <span>
                     <span class="albor-mode-title">COSI — Cosecha Importar</span>
-                    <span class="albor-mode-desc">Cosecha a depósito/planta destino sin contrato ni actores comerciales (24 columnas).</span>
+                    <span class="albor-mode-desc">Cosecha a depósito/planta destino con fecha comprobante/contable y numerador CPE (sin contrato ni actores comerciales).</span>
                   </span>
                 </label>
               </div>
@@ -1014,6 +1030,13 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                   </div>
                 </div>
               </div>
+              <div class="albor-preload-warn" id="alborPreloadWarn" role="alert">
+                <div class="albor-preload-warn-head">
+                  <span id="alborPreloadWarnText"></span>
+                  <button type="button" class="albor-chip-btn" id="btnAlborDismissWarn" aria-label="Ocultar aviso">Ocultar</button>
+                </div>
+                <div class="albor-chips" id="alborPreloadWarnChips"></div>
+              </div>
             </fieldset>
 
             <fieldset class="albor-section">
@@ -1069,8 +1092,9 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                 </div>
 
                 <div class="albor-field">
-                  <label for="albor_sucursalCpe">Sucursal CPE <span class="albor-req" aria-hidden="true">*</span></label>
-                  <select id="albor_sucursalCpe" name="sucursalCpe" required data-error="err_albor_sucursalCpe"></select>
+                  <label for="albor_sucursalCpe">Sucursal / Numerador CPE <span class="albor-req" aria-hidden="true">*</span></label>
+                  <span id="hint_albor_sucursalCpe" class="albor-hint">Completa ambas columnas: "Sucursal CPE" y "Numerador CPE".</span>
+                  <select id="albor_sucursalCpe" name="sucursalCpe" required aria-describedby="hint_albor_sucursalCpe" data-error="err_albor_sucursalCpe"></select>
                   <div id="err_albor_sucursalCpe" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Seleccioná una sucursal CPE.</div>
                 </div>
 
@@ -1078,6 +1102,13 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                   <label for="albor_fechaPartida">Fecha Partida <span class="albor-req" aria-hidden="true">*</span></label>
                   <input type="date" id="albor_fechaPartida" name="fechaPartida" required data-error="err_albor_fechaPartida">
                   <div id="err_albor_fechaPartida" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Indicá la fecha de partida.</div>
+                </div>
+
+                <div class="albor-field">
+                  <label for="albor_fechaComprobante">Fecha comprobante / contable <span class="albor-req" aria-hidden="true">*</span></label>
+                  <span id="hint_albor_fechaComprobante" class="albor-hint">Completa "Fecha" y "Fecha contable" (sigue a Fecha Partida salvo que la edites).</span>
+                  <input type="date" id="albor_fechaComprobante" name="fechaComprobante" required aria-describedby="hint_albor_fechaComprobante" data-error="err_albor_fechaComprobante">
+                  <div id="err_albor_fechaComprobante" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Indicá la fecha de comprobante / contable.</div>
                 </div>
 
                 <div class="albor-field">
@@ -1167,6 +1198,12 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
                     <ul class="albor-combo-list" role="listbox" aria-label="Opciones de destino"></ul>
                   </div>
                   <div id="err_albor_destino" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Elegí un destino válido de Referencias.</div>
+                </div>
+
+                <div class="albor-field" style="grid-column: 1 / -1;">
+                  <label for="albor_obsRemitente">Observaciones remitente / CP (opcional)</label>
+                  <span id="hint_albor_obsRemitente" class="albor-hint">Se exporta en la columna "Observaciones remitente" (col BO). Útil para leyendas de trazabilidad (ej: COLZA SUSTENTABLE Cielito lindo).</span>
+                  <input type="text" id="albor_obsRemitente" name="obsRemitente" maxlength="250" aria-describedby="hint_albor_obsRemitente" placeholder="Opcional — ej: COLZA SUSTENTABLE Cielito lindo">
                 </div>
               </div>
             </fieldset>
@@ -4652,40 +4689,83 @@ var ALBOR_IDB_STORE = "catalogs";
 var ALBOR_IDB_KEY = "custom_refs_v1";
 var ALBOR_SP_FILE_PATH = "Albor_Referencias/albor_referencias.json";
 
+var ALBOR_REF_COLUMNS_SPEC = [
+  ["tipo_comprobante", "Código tipo de comprobante", 0],
+  ["tipo_cpe", "Tipo CPE", 1],
+  ["sucursal_cpe", "Numerador CPE", 2],
+  ["socio", "Código socio", 3],
+  ["campana", "Código campaña", 4],
+  ["especie", "Código especie", 5],
+  ["tipo_grano", "Tipo de Grano", 6],
+  ["cultivo", "Código cultivo", 7],
+  ["deposito", "Código depósito", 8],
+  ["contrato", "Código contrato", 9],
+  ["contratista", "Código contratista", 10],
+  ["embolsador", "Código embolsador", 11],
+  ["variedad_semilla", "Código variedad semilla", 12],
+  ["controlador", "Código personal controlador", 13],
+  ["transportista", "Código transportista", 14],
+  ["transportista", "Código intermediario flete", 15],
+  ["si_no", "Mercaderia No Fumigada", 16],
+  ["entregador_remitente", "Código entregador", 17],
+  ["entregador_remitente", "Código intermediario", 18],
+  ["entregador_remitente", "Código remitente", 19],
+  ["remitente_sec_dest", "Código Remitente Comercial Venta Secundaria", 20],
+  ["remitente_sec_dest", "Código Remitente Comercial Venta Secundaria 2", 21],
+  ["remitente_sec_dest", "Código Recibidor", 22],
+  ["puerto", "Código puerto", 23],
+  ["si_no", "Realiza la solicitud como Productor", 24],
+  ["pais", "Código país", 25],
+  ["provincia", "Código provincia", 26],
+  ["localidad", "Código localidad procedencia", 27],
+  ["partido", "Código partido", 28],
+  ["remitente_sec_dest", "Código destinatario/mercado a termino", 29],
+  ["destino", "Código destino", 30],
+  ["tipo_flete", "Tipo de Flete", 31],
+  ["catac", "Código CATAC", 32],
+  ["chofer", "Chofer (CUIT)", 33],
+  ["personal_chofer", "Código Personal Chofer", 34],
+  ["camion_personal", "Código Camión Personal", 35],
+  ["corredor", "Código corredor", 36],
+  ["extractor", "Código extractor", 37]
+];
+
 var ALBOR_FIELDS = [
-  { key: "modalidad", colIndex: 0, header: "Código tipo de comprobante", modes: ["both"], required: true, type: "modalidad", keepOnRepeat: true },
-  { key: "campana", colIndex: 9, header: "Código campaña", modes: ["both"], required: true, refList: "campana", type: "select", elId: "albor_campana", keepOnRepeat: true },
-  { key: "especie", colIndex: 10, header: "Código especie", modes: ["both"], required: true, refList: "especie", type: "combo", elId: "albor_especie", keepOnRepeat: true },
-  { key: "cultivo", colIndex: 12, header: "Código cultivo", modes: ["both"], required: true, refList: "cultivo", type: "combo", elId: "albor_cultivo", keepOnRepeat: true },
-  { key: "depositoDestino", colIndex: 14, header: "Código depósito destino", modes: ["COSI"], required: true, refList: "deposito", type: "combo", elId: "albor_depositoDestino", keepOnRepeat: true },
-  { key: "contrato", colIndex: 15, header: "Número comprobante contrato", modes: ["COS_VEI"], required: true, refList: "contrato", type: "combo", elId: "albor_contrato", keepOnRepeat: true },
-  { key: "pesoBruto", colIndex: 19, header: "Peso Origen Bruto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoBruto", keepOnRepeat: false },
-  { key: "pesoTara", colIndex: 20, header: "Peso Origen Tara", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoTara", keepOnRepeat: false },
-  { key: "pesoNeto", colIndex: 21, header: "Peso Origen Neto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoNeto", keepOnRepeat: false },
-  { key: "chofer", colIndex: 37, header: "Chofer (CUIT)", modes: ["both"], required: true, refList: "chofer", type: "combo", elId: "albor_chofer", keepOnRepeat: false },
-  { key: "transportista", colIndex: 40, header: "Código transportista", modes: ["both"], required: true, refList: "transportista", type: "combo", elId: "albor_transportista", keepOnRepeat: false },
-  { key: "tipoCpe", colIndex: 42, header: "Tipo CPE", modes: ["both"], required: true, refList: "tipo_cpe", type: "radio", groupName: "alborTipoCpe", keepOnRepeat: true },
-  { key: "sucursalCpe", colIndex: 43, header: "Sucursal CPE", modes: ["both"], required: true, refList: "sucursal_cpe", type: "select", elId: "albor_sucursalCpe", keepOnRepeat: true },
-  { key: "turno", colIndex: 47, header: "Turno", modes: ["COS_VEI"], required: false, type: "turno", elId: "albor_turno", keepOnRepeat: false },
-  { key: "fechaPartida", colIndex: 52, header: "Fecha Partida", modes: ["both"], required: true, type: "date", elId: "albor_fechaPartida", keepOnRepeat: true },
-  { key: "horaPartida", colIndex: 53, header: "Hora Partida", modes: ["both"], required: true, type: "time", elId: "albor_horaPartida", keepOnRepeat: false },
-  { key: "noFumigada", colIndex: 54, header: "Check Mercadería No Fumigada", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborNoFumigada", keepOnRepeat: true },
-  { key: "catac", colIndex: 55, header: "Catac", modes: ["both"], required: true, refList: "catac", type: "select", elId: "albor_catac", keepOnRepeat: true },
-  { key: "distanciaPlanta", colIndex: 56, header: "Distancia Planta", modes: ["both"], required: true, type: "textnum", elId: "albor_distanciaPlanta", keepOnRepeat: true },
-  { key: "entregador", colIndex: 62, header: "Código entregador", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_entregador", keepOnRepeat: true },
-  { key: "intermediario", colIndex: 64, header: "Código intermediario", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_intermediario", keepOnRepeat: true },
-  { key: "remitente", colIndex: 65, header: "Código remitente", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_remitente", keepOnRepeat: true },
-  { key: "remitenteComSec1", colIndex: 69, header: "Código Remitente Comercial Venta Secundaria", modes: ["COS_VEI"], required: false, refList: "remitente_sec_dest", type: "combo", elId: "albor_remitenteComSec1", keepOnRepeat: true },
-  { key: "remitenteComSec2", colIndex: 70, header: "Código Remitente Comercial Venta Secundaria 2", modes: ["COS_VEI"], required: false, refList: "remitente_sec_dest", type: "combo", elId: "albor_remitenteComSec2", keepOnRepeat: true },
-  { key: "comoProductor", colIndex: 73, header: "Realiza la solicitud como Productor", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborComoProductor", keepOnRepeat: true },
-  { key: "pais", colIndex: 75, header: "Código país", modes: ["both"], required: true, refList: "pais", type: "combo", elId: "albor_pais", keepOnRepeat: true },
-  { key: "provincia", colIndex: 76, header: "Código provincia", modes: ["both"], required: true, refList: "provincia", type: "select", elId: "albor_provincia", keepOnRepeat: true },
-  { key: "partido", colIndex: 77, header: "Código partido", modes: ["both"], required: true, refList: "partido", type: "combo", elId: "albor_partido", keepOnRepeat: true },
-  { key: "localidad", colIndex: 78, header: "Código localidad procedencia", modes: ["both"], required: true, refList: "localidad", type: "combo", elId: "albor_localidad", keepOnRepeat: true },
-  { key: "destinatario", colIndex: 79, header: "Código destinatario/mercado a termino", modes: ["both"], required: true, refList: "remitente_sec_dest", type: "combo", elId: "albor_destinatario", keepOnRepeat: true },
-  { key: "destino", colIndex: 80, header: "Código destino", modes: ["both"], required: true, refList: "destino", type: "combo", elId: "albor_destino", keepOnRepeat: true },
-  { key: "corredorPrimaria", colIndex: 85, header: "Código Corredor Venta Primaria (Corredor Vendedor)", modes: ["COS_VEI"], required: false, refList: "corredor", type: "combo", elId: "albor_corredorPrimaria", keepOnRepeat: true },
-  { key: "corredorSecundaria", colIndex: 86, header: "Código Corredor Venta Secundaria (Corredor Comprador)", modes: ["COS_VEI"], required: false, refList: "corredor", type: "combo", elId: "albor_corredorSecundaria", keepOnRepeat: true }
+  { key: "modalidad", colIndex: 0, header: "Código tipo de comprobante", modes: ["both"], required: true, type: "modalidad", extractCode: true, keepOnRepeat: true },
+  { key: "fechaComprobante", colIndex: 1, header: "Fecha", modes: ["both"], required: true, type: "date", elId: "albor_fechaComprobante", keepOnRepeat: true },
+  { key: "campana", colIndex: 9, header: "Código campaña", modes: ["both"], required: true, refList: "campana", type: "select", elId: "albor_campana", extractCode: true, keepOnRepeat: true },
+  { key: "especie", colIndex: 10, header: "Código especie", modes: ["both"], required: true, refList: "especie", type: "combo", elId: "albor_especie", extractCode: true, excelType: "int", keepOnRepeat: true },
+  { key: "cultivo", colIndex: 12, header: "Código cultivo", modes: ["both"], required: true, refList: "cultivo", type: "combo", elId: "albor_cultivo", extractCode: true, excelType: "int", keepOnRepeat: true },
+  { key: "depositoDestino", colIndex: 14, header: "Código depósito destino", modes: ["COSI"], required: true, refList: "deposito", type: "combo", elId: "albor_depositoDestino", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "contrato", colIndex: 15, header: "Número comprobante contrato", modes: ["COS_VEI"], required: true, refList: "contrato", type: "combo", elId: "albor_contrato", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
+  { key: "pesoBruto", colIndex: 19, header: "Peso Origen Bruto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoBruto", excelType: "int", keepOnRepeat: false },
+  { key: "pesoTara", colIndex: 20, header: "Peso Origen Tara", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoTara", excelType: "int", keepOnRepeat: false },
+  { key: "pesoNeto", colIndex: 21, header: "Peso Origen Neto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoNeto", excelType: "int", keepOnRepeat: false },
+  { key: "chofer", colIndex: 37, header: "Chofer (CUIT)", modes: ["both"], required: true, refList: "chofer", type: "combo", elId: "albor_chofer", extractCode: false, keepOnRepeat: false },
+  { key: "transportista", colIndex: 40, header: "Código transportista", modes: ["both"], required: true, refList: "transportista", type: "combo", elId: "albor_transportista", extractCode: true, excelType: "text", keepOnRepeat: false },
+  { key: "tipoCpe", colIndex: 42, header: "Tipo CPE", modes: ["both"], required: true, refList: "tipo_cpe", type: "radio", groupName: "alborTipoCpe", extractCode: true, keepOnRepeat: true },
+  { key: "sucursalCpe", colIndex: 43, header: "Sucursal CPE", modes: ["both"], required: true, refList: "sucursal_cpe", type: "select", elId: "albor_sucursalCpe", extractCode: true, keepOnRepeat: true },
+  { key: "turno", colIndex: 47, header: "Turno", modes: ["COS_VEI"], required: false, type: "turno", elId: "albor_turno", excelType: "text", keepOnRepeat: false },
+  { key: "fechaPartida", colIndex: 52, header: "Fecha Partida", modes: ["both"], required: true, type: "date", elId: "albor_fechaPartida", excelType: "text", keepOnRepeat: true },
+  { key: "horaPartida", colIndex: 53, header: "Hora Partida", modes: ["both"], required: true, type: "time", elId: "albor_horaPartida", excelType: "text", keepOnRepeat: false },
+  { key: "noFumigada", colIndex: 54, header: "Check Mercadería No Fumigada", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborNoFumigada", extractCode: false, keepOnRepeat: true },
+  { key: "catac", colIndex: 55, header: "Catac", modes: ["both"], required: true, refList: "catac", type: "select", elId: "albor_catac", extractCode: true, keepOnRepeat: true },
+  { key: "distanciaPlanta", colIndex: 56, header: "Distancia Planta", modes: ["both"], required: true, type: "textnum", elId: "albor_distanciaPlanta", excelType: "text", keepOnRepeat: true },
+  { key: "entregador", colIndex: 62, header: "Código entregador", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_entregador", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
+  { key: "intermediario", colIndex: 64, header: "Código intermediario", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_intermediario", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
+  { key: "remitente", colIndex: 65, header: "Código remitente", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_remitente", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
+  { key: "obsRemitente", colIndex: 66, header: "Observaciones remitente", modes: ["both"], required: false, type: "text", elId: "albor_obsRemitente", extractCode: false, excelType: "text", keepOnRepeat: true },
+  { key: "remitenteComSec1", colIndex: 69, header: "Código Remitente Comercial Venta Secundaria", modes: ["COS_VEI"], required: false, refList: "remitente_sec_dest", type: "combo", elId: "albor_remitenteComSec1", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "remitenteComSec2", colIndex: 70, header: "Código Remitente Comercial Venta Secundaria 2", modes: ["COS_VEI"], required: false, refList: "remitente_sec_dest", type: "combo", elId: "albor_remitenteComSec2", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "comoProductor", colIndex: 73, header: "Realiza la solicitud como Productor", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborComoProductor", extractCode: false, keepOnRepeat: true },
+  { key: "pais", colIndex: 75, header: "Código país", modes: ["both"], required: true, refList: "pais", type: "combo", elId: "albor_pais", extractCode: true, keepOnRepeat: true },
+  { key: "provincia", colIndex: 76, header: "Código provincia", modes: ["both"], required: true, refList: "provincia", type: "select", elId: "albor_provincia", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "partido", colIndex: 77, header: "Código partido", modes: ["both"], required: true, refList: "partido", type: "combo", elId: "albor_partido", extractCode: true, keepOnRepeat: true },
+  { key: "localidad", colIndex: 78, header: "Código localidad procedencia", modes: ["both"], required: true, refList: "localidad", type: "combo", elId: "albor_localidad", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "destinatario", colIndex: 79, header: "Código destinatario/mercado a termino", modes: ["both"], required: true, refList: "remitente_sec_dest", type: "combo", elId: "albor_destinatario", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "destino", colIndex: 80, header: "Código destino", modes: ["both"], required: true, refList: "destino", type: "combo", elId: "albor_destino", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "corredorPrimaria", colIndex: 85, header: "Código Corredor Venta Primaria (Corredor Vendedor)", modes: ["COS_VEI"], required: false, refList: "corredor", type: "combo", elId: "albor_corredorPrimaria", extractCode: true, excelType: "text", keepOnRepeat: true },
+  { key: "corredorSecundaria", colIndex: 86, header: "Código Corredor Venta Secundaria (Corredor Comprador)", modes: ["COS_VEI"], required: false, refList: "corredor", type: "combo", elId: "albor_corredorSecundaria", extractCode: true, excelType: "text", keepOnRepeat: true }
 ];
 
 var ALBOR_STATE = {
@@ -4702,6 +4782,7 @@ var ALBOR_STATE = {
   selectedIds: {},
   editingId: null,
   netoManualOverride: false,
+  fechaCompManualOverride: false,
   announcer: null,
   announceTimer: null,
   announcedField: null,
@@ -4954,41 +5035,66 @@ function alborUpdateRefBadge() {
 }
 
 async function loadAlborReferencias(forceReloadBase) {
+  var basePromise = fetch("albor_referencias.json?v=" + Date.now()).then(function(resp) {
+    if (!resp.ok) throw new Error("No se pudo cargar albor_referencias.json (HTTP " + resp.status + ")");
+    return resp.json();
+  });
+
   var cached = !forceReloadBase ? await alborIdbGet(ALBOR_IDB_KEY) : null;
   if (!forceReloadBase) {
     try {
       var sp = await alborFetchRefsFromSharePoint(cached);
+      var baseForCompare = await basePromise.catch(function() { return null; });
+      var baseVer = (baseForCompare && baseForCompare.version) || "";
       if (sp && sp.payload) {
-        ALBOR_STATE.isCustomRefs = true;
-        ALBOR_STATE.refsSource = "sharepoint";
-        ALBOR_STATE.spEtag = sp.eTag || sp.payload._spEtag || null;
-        alborBuildRefIndexes(sp.payload);
-        alborUpdateRefBadge();
-        return sp.payload;
+        var spVer = sp.payload.updatedAt || sp.payload.version || "";
+        // Si el catálogo base del repositorio es más reciente que el subido antes a SharePoint, usar el base nuevo
+        if (!baseForCompare || !baseVer || (spVer && spVer >= baseVer)) {
+          if (baseForCompare && baseForCompare.lists) {
+            // Completar listas secundarias de Referencias si el payload previo no las traía
+            Object.keys(baseForCompare.lists).forEach(function(k) {
+              if (!sp.payload.lists[k]) sp.payload.lists[k] = baseForCompare.lists[k];
+            });
+            if (!sp.payload.refHeaders) sp.payload.refHeaders = baseForCompare.refHeaders;
+            if (!sp.payload.refColKeys) sp.payload.refColKeys = baseForCompare.refColKeys;
+          }
+          ALBOR_STATE.isCustomRefs = true;
+          ALBOR_STATE.refsSource = "sharepoint";
+          ALBOR_STATE.spEtag = sp.eTag || sp.payload._spEtag || null;
+          alborBuildRefIndexes(sp.payload);
+          alborUpdateRefBadge();
+          return sp.payload;
+        }
       }
       if (sp && sp.notFound && cached && cached._localOnly && Array.isArray(cached.headers) && cached.headers.length === 90 && cached.lists) {
-        ALBOR_STATE.isCustomRefs = true;
-        ALBOR_STATE.refsSource = "local";
-        ALBOR_STATE.spEtag = null;
-        alborBuildRefIndexes(cached);
-        alborUpdateRefBadge();
-        return cached;
+        var locVer = cached.updatedAt || cached.version || "";
+        if (!baseForCompare || !baseVer || (locVer && locVer >= baseVer)) {
+          ALBOR_STATE.isCustomRefs = true;
+          ALBOR_STATE.refsSource = "local";
+          ALBOR_STATE.spEtag = null;
+          alborBuildRefIndexes(cached);
+          alborUpdateRefBadge();
+          return cached;
+        }
       }
     } catch (spErr) {
       console.warn("No se pudo leer catálogo Albor desde SharePoint:", spErr);
+      var baseFallback = await basePromise.catch(function() { return null; });
+      var baseFallbackVer = (baseFallback && baseFallback.version) || "";
       if (cached && Array.isArray(cached.headers) && cached.headers.length === 90 && cached.lists) {
-        ALBOR_STATE.isCustomRefs = true;
-        ALBOR_STATE.refsSource = cached._spEtag ? "sharepoint" : "local";
-        ALBOR_STATE.spEtag = cached._spEtag || null;
-        alborBuildRefIndexes(cached);
-        alborUpdateRefBadge();
-        return cached;
+        var cVer = cached.updatedAt || cached.version || "";
+        if (!baseFallback || !baseFallbackVer || (cVer && cVer >= baseFallbackVer)) {
+          ALBOR_STATE.isCustomRefs = true;
+          ALBOR_STATE.refsSource = cached._spEtag ? "sharepoint" : "local";
+          ALBOR_STATE.spEtag = cached._spEtag || null;
+          alborBuildRefIndexes(cached);
+          alborUpdateRefBadge();
+          return cached;
+        }
       }
     }
   }
-  var resp = await fetch("albor_referencias.json?v=" + Date.now());
-  if (!resp.ok) throw new Error("No se pudo cargar albor_referencias.json (HTTP " + resp.status + ")");
-  var base = await resp.json();
+  var base = await basePromise;
   ALBOR_STATE.isCustomRefs = false;
   ALBOR_STATE.refsSource = "base";
   ALBOR_STATE.spEtag = null;
@@ -5040,32 +5146,12 @@ async function importAlborRefsFromExcel(file) {
       if (nh && headerToCol[nh] === undefined) headerToCol[nh] = c;
     }
 
-    var spec = [
-      ["tipo_comprobante", "Código tipo de comprobante", 0],
-      ["tipo_cpe", "Tipo CPE", 1],
-      ["sucursal_cpe", "Numerador CPE", 2],
-      ["campana", "Código campaña", 4],
-      ["especie", "Código especie", 5],
-      ["cultivo", "Código cultivo", 7],
-      ["deposito", "Código depósito", 8],
-      ["contrato", "Código contrato", 9],
-      ["transportista", "Código transportista", 14],
-      ["si_no", "Mercaderia No Fumigada", 16],
-      ["entregador_remitente", "Código entregador", 17],
-      ["remitente_sec_dest", "Código Remitente Comercial Venta Secundaria", 20],
-      ["pais", "Código país", 25],
-      ["provincia", "Código provincia", 26],
-      ["localidad", "Código localidad procedencia", 27],
-      ["partido", "Código partido", 28],
-      ["destino", "Código destino", 30],
-      ["catac", "Código CATAC", 32],
-      ["chofer", "Chofer (CUIT)", 33],
-      ["corredor", "Código corredor", 36]
-    ];
-
     var lists = {};
-    spec.forEach(function(item) {
+    var populatedKeys = Object.create(null);
+    ALBOR_REF_COLUMNS_SPEC.forEach(function(item) {
       var listKey = item[0], expectedHdr = item[1], fallbackCol = item[2];
+      if (populatedKeys[listKey]) return;
+      populatedKeys[listKey] = true;
       var colIdx = headerToCol[normStr(expectedHdr)];
       if (colIdx === undefined) colIdx = fallbackCol;
       var vals = [];
@@ -5086,6 +5172,8 @@ async function importAlborRefsFromExcel(file) {
       updatedBy: currentUser || "Usuario",
       updatedAt: nowIso,
       headers: rawHeaders,
+      refHeaders: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[1]; }),
+      refColKeys: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[0]; }),
       lists: lists
     };
 
@@ -5313,6 +5401,7 @@ function alborInitCombos() {
       alborValidateComboInput(key);
       alborSyncAria(input, false, false);
       closeList();
+      if (key === "cultivo" || key === "especie") alborCheckDismissPreloadWarn();
     }
 
     input.addEventListener("focus", function() {
@@ -5473,9 +5562,13 @@ function alborApplyDefaults(keepModalidad) {
   if (rProd) rProd.checked = true;
 
   var fEl = document.getElementById("albor_fechaPartida");
+  var fcEl = document.getElementById("albor_fechaComprobante");
   var hEl = document.getElementById("albor_horaPartida");
-  if (fEl) fEl.value = alborTodayIso();
+  var todayIso = alborTodayIso();
+  if (fEl) fEl.value = todayIso;
+  if (fcEl) fcEl.value = todayIso;
   if (hEl) hEl.value = alborNowHm();
+  ALBOR_STATE.fechaCompManualOverride = false;
   alborOnModalidadChange();
 }
 
@@ -5529,6 +5622,9 @@ function alborWriteFormValues(row) {
   ALBOR_FIELDS.forEach(function(f) {
     if (f.key === "modalidad") return;
     var val = row[f.key] != null ? String(row[f.key]) : "";
+    if (f.key === "fechaComprobante" && !val && row.fechaPartida) {
+      val = String(row.fechaPartida);
+    }
     if (f.type === "combo") {
       setAlborComboValue(f.key, val);
     } else if (f.type === "radio") {
@@ -5544,14 +5640,19 @@ function alborWriteFormValues(row) {
     }
   });
   ALBOR_STATE.netoManualOverride = false;
+  ALBOR_STATE.fechaCompManualOverride = Boolean(
+    row.fechaComprobante && row.fechaPartida && row.fechaComprobante !== row.fechaPartida
+  );
 }
 
 function alborClearForm(keepFixed) {
   var current = keepFixed ? alborReadFormValues() : null;
   ALBOR_STATE.editingId = null;
   ALBOR_STATE.netoManualOverride = false;
+  if (!keepFixed) ALBOR_STATE.fechaCompManualOverride = false;
   var banner = document.getElementById("alborEditBanner");
   if (banner) banner.classList.remove("open");
+  alborHidePreloadWarn();
   var btnSub = document.getElementById("btnAlborSubmit");
   if (btnSub) btnSub.textContent = "+ Agregar al lote";
 
@@ -5612,7 +5713,8 @@ function validateAlborRow(row) {
   var mode = row.modalidad || ALBOR_MODO_COS_VEI;
   ALBOR_FIELDS.forEach(function(f) {
     if (!alborIsFieldActive(f, mode)) return;
-    var val = String(row[f.key] || "").trim();
+    var raw = f.key === "fechaComprobante" ? (row.fechaComprobante || row.fechaPartida) : row[f.key];
+    var val = String(raw || "").trim();
     if (f.required && !val) {
       missing.push(f.header);
       return;
@@ -5634,7 +5736,9 @@ function loadAlborLote() {
   }
   ALBOR_STATE.selectedIds = {};
   ALBOR_STATE.lote.forEach(function(r) {
-    if (r && r.id) ALBOR_STATE.selectedIds[r.id] = true;
+    if (!r) return;
+    if (!r.fechaComprobante && r.fechaPartida) r.fechaComprobante = r.fechaPartida;
+    if (r.id) ALBOR_STATE.selectedIds[r.id] = true;
   });
 }
 
@@ -5705,15 +5809,21 @@ function renderAlborLote() {
     var estadoPill = missing.length === 0
       ? "<span class=\"status-pill done\">Lista</span>"
       : "<span class=\"status-pill pending\" title=\"" + escHtml(missing.join(", ")) + "\">Faltan " + missing.length + "</span>";
+    var diffFechaComp = (r.fechaComprobante && r.fechaPartida && r.fechaComprobante !== r.fechaPartida)
+      ? "<br><span class=\"mono-tag\">Comp: " + escHtml(fmtDateAlbor(r.fechaComprobante)) + "</span>"
+      : "";
+    var obsTag = r.obsRemitente
+      ? "<br><span class=\"mono-tag\" title=\"" + escHtml(r.obsRemitente) + "\">Obs: " + escHtml(alborShortLabel(r.obsRemitente)) + "</span>"
+      : "";
     html += "<tr data-row-id=\"" + escHtml(r.id) + "\">" +
       "<td><input type=\"checkbox\" class=\"albor-row-chk\" data-id=\"" + escHtml(r.id) + "\" aria-label=\"Seleccionar fila " + (idx + 1) + "\"" + chk + "></td>" +
       "<td><span class=\"albor-badge-mode " + (isCosi ? "cosi" : "cosvei") + "\">" + (isCosi ? "COSI" : "COS_VEI") + "</span></td>" +
-      "<td><strong>" + escHtml(fmtDateExcel(r.fechaPartida) || "-") + "</strong><br><span style=\"color:var(--gray);\">" + escHtml(r.horaPartida || "-") + "</span></td>" +
+      "<td><strong>" + escHtml(fmtDateAlbor(r.fechaPartida) || "-") + "</strong><br><span style=\"color:var(--gray);\">" + escHtml(r.horaPartida || "-") + "</span>" + diffFechaComp + "</td>" +
       "<td><strong>" + escHtml(r.especie || "-") + "</strong><br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.cultivo)) + "</span></td>" +
       "<td>" + escHtml(opDesc) + ( !isCosi && r.turno ? "<br><span class=\"mono-tag\">Turno: " + escHtml(r.turno) + "</span>" : "" ) + "</td>" +
       "<td style=\"white-space:nowrap;\">B: " + escHtml(r.pesoBruto || "-") + "<br>T: " + escHtml(r.pesoTara || "-") + "<br><strong>N: " + escHtml(r.pesoNeto || "-") + "</strong></td>" +
       "<td>" + escHtml(alborShortLabel(r.chofer)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.transportista)) + "</span></td>" +
-      "<td>" + escHtml(alborShortLabel(r.destino)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.localidad)) + "</span></td>" +
+      "<td>" + escHtml(alborShortLabel(r.destino)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.localidad)) + "</span>" + obsTag + "</td>" +
       "<td>" + estadoPill + "</td>" +
       "<td><div class=\"action-group\" style=\"justify-content:flex-start;\">" +
         "<button type=\"button\" class=\"btn btn-edit\" style=\"padding:4px 8px;font-size:11px;\" data-albor-act=\"edit\" data-id=\"" + escHtml(r.id) + "\">Editar</button>" +
@@ -5774,24 +5884,145 @@ function eliminarAlborRow(id) {
 }
 
 /* ── Pre-carga desde Asignaciones ── */
+var ALBOR_ESPECIE_ALIASES = {
+  "soja 1": "Soja",
+  "soja 2": "Soja",
+  "soja 1ra": "Soja",
+  "soja 2da": "Soja",
+  "soja primera": "Soja",
+  "soja segunda": "Soja",
+  "soja de primera": "Soja",
+  "soja de segunda": "Soja",
+  "soja tardia": "Soja",
+  "soja 1 no gmo": "Soja NO GMO",
+  "soja 2 no gmo": "Soja NO GMO",
+  "soja 2da no gmo": "Soja NO GMO",
+  "soja tardia no gmo": "Soja NO GMO",
+  "gao": "Girasol Alto Oleico",
+  "gao 1": "Girasol Alto Oleico",
+  "gao 2": "Girasol Alto Oleico",
+  "girasol ao": "Girasol Alto Oleico",
+  "girasol alto oleico 1": "Girasol Alto Oleico",
+  "girasol alto oleico 2": "Girasol Alto Oleico",
+  "girasol confitero 2": "Girasol Confitero",
+  "maiz 1": "Maiz",
+  "maiz 1ra": "Maiz",
+  "maiz primera": "Maiz",
+  "maiz temprano": "Maiz",
+  "maiz 2": "Maiz Tardio",
+  "maiz 2da": "Maiz Tardio",
+  "maiz de segunda": "Maiz Tardio",
+  "maiz 2 no gmo": "Maiz Tardio NO GMO",
+  "maiz 2da no gmo": "Maiz Tardio NO GMO",
+  "arveja amarilla": "Arveja",
+  "arveja verde": "Arveja",
+  "trigo pan": "Trigo",
+  "cebada cervecera": "Cebada",
+  "cebada forrajera": "Cebada"
+};
+
+var ALBOR_CULTIVO_ALIASES = {
+  "gao": ["girasol alto oleico"],
+  "gao 2": ["girasol alto oleico 2", "girasol alto oleico"],
+  "gao 1": ["girasol alto oleico 1", "girasol alto oleico"],
+  "girasol ao": ["girasol alto oleico"]
+};
+
+function alborEscapeRegex(s) {
+  return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function alborStripCodePrefix(raw) {
+  return String(raw || "").replace(/^\s*\d+\s*-\s*/, "").trim();
+}
+
+function alborExtractCampanaCode(val) {
+  var m = String(val || "").match(/\b(\d{2}\/\d{2})\b/);
+  return m ? m[1] : "";
+}
+
+function alborExtractTrailingCampana(bodyNorm) {
+  var m = String(bodyNorm || "").match(/^(.*?)\s+(\d{2}\/\d{2})$/);
+  if (m) return { base: m[1].trim(), camp: m[2] };
+  return { base: String(bodyNorm || "").trim(), camp: "" };
+}
+
+function alborLooseNorm(s) {
+  return normStr(s)
+    .replace(/\./g, "")
+    .replace(/[-,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function alborHasSpaceBounded(haystack, needle) {
+  if (!needle) return false;
+  return new RegExp("(?:^|\\s)" + alborEscapeRegex(needle) + "(?:$|\\s)").test(haystack);
+}
+
+function alborEndsWithSpaceBounded(haystack, needle) {
+  if (!needle) return false;
+  return new RegExp("(?:^|\\s)" + alborEscapeRegex(needle) + "$").test(haystack);
+}
+
+function alborTokenize(s) {
+  return String(s || "").split(/\s+/).filter(function(t) {
+    return t.length >= 2 || /^[0-9a-z]$/.test(t);
+  });
+}
+
 function alborMatchSingleOption(listKey, query) {
   if (!query) return "";
   var items = ALBOR_STATE.refIndex[listKey] || [];
   var qn = normStr(query);
   if (!qn) return "";
-  var tokens = qn.split(/\s+/).filter(function(t) { return t.length >= 2; });
+  var qLoose = alborLooseNorm(query);
+  var tokens = alborTokenize(qn);
   if (!tokens.length) return "";
   var exact = [];
+  var exactLoose = [];
   var partial = [];
   for (var i = 0; i < items.length; i++) {
     var it = items[i];
     // Extraer parte descriptiva después de "COD - "
     var descNorm = it.norm.indexOf(" - ") !== -1 ? it.norm.split(" - ").slice(1).join(" - ") : it.norm;
-    if (descNorm === qn || it.norm === qn) exact.push(it.raw);
-    else if (tokens.every(function(t) { return it.norm.indexOf(t) !== -1; })) partial.push(it.raw);
+    if (descNorm === qn || it.norm === qn) {
+      exact.push(it.raw);
+    } else if (qLoose && alborLooseNorm(descNorm) === qLoose) {
+      exactLoose.push(it.raw);
+    } else if (tokens.every(function(t) { return alborHasSpaceBounded(it.norm, t); })) {
+      partial.push(it.raw);
+    }
   }
   if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return "";
+  if (exactLoose.length === 1) return exactLoose[0];
+  if (exactLoose.length > 1) return "";
   if (partial.length === 1) return partial[0];
+  return "";
+}
+
+function alborMatchEspecie(cultivo) {
+  if (!cultivo) return "";
+  var direct = alborMatchSingleOption("especie", cultivo);
+  if (direct) return direct;
+  var qn = normStr(cultivo);
+  var aliasTarget = ALBOR_ESPECIE_ALIASES[qn];
+  if (aliasTarget) {
+    var viaAlias = alborMatchSingleOption("especie", aliasTarget);
+    if (viaAlias) return viaAlias;
+  }
+  // Fallback seguro: quitar sufijos de 1ra/2da/tardia si dejan una especie exacta única
+  var stripped = qn.replace(/\b(1ra|2da|primera|segunda|tardia|tardio|1|2)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (stripped && stripped !== qn) {
+    var items = ALBOR_STATE.refIndex.especie || [];
+    var exact = [];
+    for (var i = 0; i < items.length; i++) {
+      var descNorm = items[i].norm.indexOf(" - ") !== -1 ? items[i].norm.split(" - ").slice(1).join(" - ") : items[i].norm;
+      if (descNorm === stripped) exact.push(items[i].raw);
+    }
+    if (exact.length === 1) return exact[0];
+  }
   return "";
 }
 
@@ -5819,25 +6050,168 @@ function alborMatchChofer(choferName, cuit) {
   return "";
 }
 
-function alborMatchCultivo(campo, lote, cultivo) {
+function alborFindCultivoMatch(campo, lote, cultivo, campanaRaw) {
   var items = ALBOR_STATE.refIndex.cultivo || [];
-  var tokens = [];
-  [campo, cultivo].forEach(function(part) {
-    normStr(part).split(/\s+/).forEach(function(t) {
-      if (t.length >= 2) tokens.push(t);
-    });
-  });
+  var campoNorm = normStr(campo);
   var loteNorm = normStr(lote);
-  if (!tokens.length) return "";
-  var matches = [];
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i];
-    if (!tokens.every(function(t) { return it.norm.indexOf(t) !== -1; })) continue;
-    if (loteNorm && it.norm.indexOf(loteNorm) === -1) continue;
-    matches.push(it.raw);
-    if (matches.length > 3) break;
+  var cultivoNorm = normStr(cultivo);
+  if (!campoNorm && !loteNorm && !cultivoNorm) {
+    return { match: "", candidates: [], reason: "empty" };
   }
-  return matches.length === 1 ? matches[0] : "";
+
+  var activeCamp = alborExtractCampanaCode(
+    campanaRaw !== undefined
+      ? campanaRaw
+      : ((document.getElementById("albor_campana") || {}).value || "")
+  );
+
+  // Preparar entradas estructuradas y filtrar por campaña activa si está seleccionada
+  var parsedAll = [];
+  var inCamp = [];
+  var otherCampCount = 0;
+  var truncNoCamp = [];
+  for (var i = 0; i < items.length; i++) {
+    var raw = items[i].raw;
+    var bodyNorm = normStr(alborStripCodePrefix(raw));
+    var tc = alborExtractTrailingCampana(bodyNorm);
+    var entry = {
+      raw: raw,
+      bodyNorm: bodyNorm,
+      baseNorm: tc.base,
+      baseLoose: alborLooseNorm(tc.base),
+      camp: tc.camp
+    };
+    parsedAll.push(entry);
+    if (!activeCamp) {
+      inCamp.push(entry);
+    } else if (entry.camp === activeCamp) {
+      inCamp.push(entry);
+    } else if (!entry.camp) {
+      truncNoCamp.push(entry);
+    } else {
+      otherCampCount++;
+    }
+  }
+
+  if (activeCamp && inCamp.length === 0 && otherCampCount > 0) {
+    return { match: "", candidates: [], reason: "campana_mismatch", campana: activeCamp };
+  }
+
+  var pool = activeCamp ? (inCamp.length ? inCamp : truncNoCamp) : parsedAll;
+  var expectedBase = normStr([campoNorm, loteNorm, cultivoNorm].filter(Boolean).join(" "));
+  var expectedLoose = alborLooseNorm(expectedBase);
+  var expectedFull = normStr([expectedBase, activeCamp].filter(Boolean).join(" "));
+  var expectedFullLoose = alborLooseNorm(expectedFull);
+
+  // Nivel 1: coincidencia exacta literal (<campo> <lote> <cultivo> en campaña activa)
+  var t1 = [];
+  for (var a = 0; a < pool.length; a++) {
+    if (pool[a].baseNorm === expectedBase) t1.push(pool[a].raw);
+  }
+  if (t1.length === 1) return { match: t1[0], candidates: t1, tier: 1 };
+  if (t1.length > 1) return { match: "", candidates: t1.slice(0, 6), reason: "ambiguous" };
+
+  // Nivel 2: coincidencia exacta tolerante a puntuación en razón social (guiones, S.A. vs SA, comas)
+  var t2 = [];
+  for (var b = 0; b < pool.length; b++) {
+    if (pool[b].baseLoose === expectedLoose) t2.push(pool[b].raw);
+  }
+  if (t2.length === 1) return { match: t2[0], candidates: t2, tier: 2 };
+  if (t2.length > 1) return { match: "", candidates: t2.slice(0, 6), reason: "ambiguous" };
+
+  // Nivel 2b: registros truncados por límite de caracteres de Albor (~50-60 chars) sin campaña al final
+  if (truncNoCamp.length && expectedFull.length >= 45) {
+    var t2b = [];
+    for (var tr = 0; tr < truncNoCamp.length; tr++) {
+      var te = truncNoCamp[tr];
+      if (te.bodyNorm.length >= 42 &&
+          (expectedFull.indexOf(te.bodyNorm) === 0 ||
+           expectedFullLoose.indexOf(alborLooseNorm(te.bodyNorm)) === 0)) {
+        t2b.push(te.raw);
+      }
+    }
+    if (t2b.length === 1) return { match: t2b[0], candidates: t2b, tier: "2b" };
+  }
+
+  // Nivel 3: estructural estricto por partes (todos los tokens de campo + lote con límite de espacio + cultivo exacto al final)
+  var campoTokens = alborTokenize(alborLooseNorm(campoNorm));
+  var cultivoVariants = cultivoNorm ? [cultivoNorm] : [""];
+  if (cultivoNorm && ALBOR_CULTIVO_ALIASES[cultivoNorm]) {
+    ALBOR_CULTIVO_ALIASES[cultivoNorm].forEach(function(al) {
+      if (cultivoVariants.indexOf(al) === -1) cultivoVariants.push(al);
+    });
+  }
+
+  for (var v = 0; v < cultivoVariants.length; v++) {
+    var cVar = cultivoVariants[v];
+    var t3 = [];
+    for (var k = 0; k < pool.length; k++) {
+      var it = pool[k];
+      if (campoTokens.length && !campoTokens.every(function(tok) { return alborHasSpaceBounded(it.baseLoose, tok); })) {
+        continue;
+      }
+      if (loteNorm && !alborHasSpaceBounded(it.baseNorm, loteNorm)) continue;
+      if (cVar && !alborEndsWithSpaceBounded(it.baseNorm, cVar)) continue;
+      t3.push(it.raw);
+    }
+    if (t3.length === 1) return { match: t3[0], candidates: t3, tier: 3 };
+    if (t3.length > 1) return { match: "", candidates: t3.slice(0, 6), reason: "ambiguous" };
+  }
+
+  // Sin coincidencia exacta: juntar hasta 6 sugerencias del mismo campo (priorizando lote/cultivo parecido)
+  var suggestions = [];
+  if (campoTokens.length) {
+    var scored = [];
+    for (var s = 0; s < pool.length; s++) {
+      var cand = pool[s];
+      var hitCampo = campoTokens.filter(function(tok) { return alborHasSpaceBounded(cand.baseLoose, tok); }).length;
+      if (hitCampo < Math.max(1, Math.ceil(campoTokens.length * 0.6))) continue;
+      var score = hitCampo * 10;
+      if (loteNorm && alborHasSpaceBounded(cand.baseNorm, loteNorm)) score += 30;
+      else if (loteNorm && cand.baseNorm.indexOf(loteNorm) !== -1) score += 10;
+      if (cultivoNorm && alborEndsWithSpaceBounded(cand.baseNorm, cultivoNorm)) score += 20;
+      else if (cultivoNorm && cand.baseNorm.indexOf(cultivoNorm.split(" ")[0]) !== -1) score += 8;
+      scored.push({ raw: cand.raw, score: score });
+    }
+    scored.sort(function(x, y) { return y.score - x.score; });
+    suggestions = scored.slice(0, 6).map(function(x) { return x.raw; });
+  }
+
+  return { match: "", candidates: suggestions, reason: "not_found", campana: activeCamp };
+}
+
+function alborMatchCultivo(campo, lote, cultivo, campanaRaw) {
+  return alborFindCultivoMatch(campo, lote, cultivo, campanaRaw).match;
+}
+
+function alborHidePreloadWarn() {
+  var box = document.getElementById("alborPreloadWarn");
+  if (box) box.classList.remove("open");
+}
+
+function alborCheckDismissPreloadWarn() {
+  var box = document.getElementById("alborPreloadWarn");
+  if (!box || !box.classList.contains("open")) return;
+  var cultOk = alborValidateComboInput("cultivo") && Boolean((document.getElementById("albor_cultivo") || {}).value.trim());
+  var espOk = alborValidateComboInput("especie") && Boolean((document.getElementById("albor_especie") || {}).value.trim());
+  if (cultOk && espOk) alborHidePreloadWarn();
+}
+
+function alborShowPreloadWarn(htmlMsg, candidates, fallbackSearchQuery) {
+  var box = document.getElementById("alborPreloadWarn");
+  var txt = document.getElementById("alborPreloadWarnText");
+  var chips = document.getElementById("alborPreloadWarnChips");
+  if (!box || !txt || !chips) return;
+  txt.innerHTML = htmlMsg;
+  var html = "";
+  (candidates || []).forEach(function(opt) {
+    html += "<button type=\"button\" class=\"albor-chip-btn suggest\" data-pick-cultivo=\"" + escHtml(opt) + "\">" + escHtml(opt) + "</button>";
+  });
+  if (fallbackSearchQuery) {
+    html += "<button type=\"button\" class=\"albor-chip-btn\" data-search-cultivo=\"" + escHtml(fallbackSearchQuery) + "\">🔍 Buscar \"" + escHtml(fallbackSearchQuery) + "\" en Código cultivo</button>";
+  }
+  chips.innerHTML = html;
+  box.classList.add("open");
 }
 
 async function abrirModalAlborAsignaciones() {
@@ -5895,10 +6269,26 @@ function precargarDesdeAsignacion(spId) {
     if (ASIGNACIONES_CACHE[i].spId === spId) { asig = ASIGNACIONES_CACHE[i]; break; }
   }
   if (!asig) return;
+  alborHidePreloadWarn();
+
   var loaded = [];
+  var missing = [];
+
   if (asig.fecha) {
     var fEl = document.getElementById("albor_fechaPartida");
-    if (fEl) { fEl.value = asig.fecha; loaded.push("Fecha"); }
+    var fcEl = document.getElementById("albor_fechaComprobante");
+    if (fEl) {
+      fEl.value = asig.fecha;
+      fEl.setCustomValidity("");
+      alborSyncAria(fEl, false, false);
+      loaded.push("Fecha");
+    }
+    if (fcEl) {
+      fcEl.value = asig.fecha;
+      fcEl.setCustomValidity("");
+      alborSyncAria(fcEl, false, false);
+      ALBOR_STATE.fechaCompManualOverride = false;
+    }
   }
   var hmMatch = String(asig.horario || "").match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
   if (hmMatch) {
@@ -5910,27 +6300,77 @@ function precargarDesdeAsignacion(spId) {
     var tEl = document.getElementById("albor_pesoTara");
     if (tEl) { tEl.value = taraDigits; alborRecalcNeto(); loaded.push("Tara"); }
   }
+
+  // Chofer y Transportista: limpiar siempre si la asignación no matchea para evitar arrastrar datos previos
   var mChofer = alborMatchChofer(asig.chofer, asig.cuitChofer);
-  if (mChofer) { setAlborComboValue("chofer", mChofer); loaded.push("Chofer"); }
+  setAlborComboValue("chofer", mChofer || "");
+  if (mChofer) loaded.push("Chofer");
+  else if (asig.chofer || asig.cuitChofer) missing.push("Chofer");
 
   var mTransp = alborMatchSingleOption("transportista", asig.transportista);
-  if (mTransp) { setAlborComboValue("transportista", mTransp); loaded.push("Transportista"); }
+  setAlborComboValue("transportista", mTransp || "");
+  if (mTransp) loaded.push("Transportista");
+  else if (asig.transportista) missing.push("Transportista");
 
-  var mEspecie = alborMatchSingleOption("especie", asig.cultivo);
-  if (mEspecie) { setAlborComboValue("especie", mEspecie); loaded.push("Especie"); }
+  // Especie y Código cultivo: limpiar siempre antes de asignar para evitar arrastrar la cosecha anterior
+  var mEspecie = alborMatchEspecie(asig.cultivo);
+  setAlborComboValue("especie", mEspecie || "");
+  if (mEspecie) loaded.push("Especie");
+  else if (asig.cultivo) missing.push("Especie");
 
-  var mCultivo = alborMatchCultivo(asig.campo, asig.lote, asig.cultivo);
-  if (mCultivo) { setAlborComboValue("cultivo", mCultivo); loaded.push("Cultivo"); }
+  var cultRes = alborFindCultivoMatch(asig.campo, asig.lote, asig.cultivo);
+  setAlborComboValue("cultivo", cultRes.match || "");
+  if (cultRes.match) {
+    loaded.push("Código cultivo");
+  } else {
+    missing.push("Código cultivo");
+    var descAsig = [asig.campo, asig.lote, asig.cultivo].filter(Boolean).join(" · ");
+    var motivo = "";
+    if (cultRes.reason === "campana_mismatch") {
+      motivo = "No hay cultivos cargados en Referencias para la campaña <strong>" + escHtml(cultRes.campana) + "</strong> (actualizá las Referencias .xlsx o verificá la campaña).";
+    } else if (cultRes.reason === "ambiguous") {
+      motivo = "Hay más de una opción posible en Referencias; elegí la correcta abajo.";
+    } else {
+      motivo = "No hubo coincidencia exacta en Referencias" + (cultRes.campana ? (" para campaña <strong>" + escHtml(cultRes.campana) + "</strong>") : "") + ". Se dejó vacío para evitar arrastrar un cultivo anterior.";
+    }
+    var warnHtml = "<strong>Atención — Código cultivo no pre-cargado:</strong> Asignación: <code>" + escHtml(descAsig || "sin datos") + "</code>. " + motivo;
+    if (!mEspecie && asig.cultivo) {
+      warnHtml += " Tampoco se encontró coincidencia automática para <strong>Código especie</strong> (<code>" + escHtml(asig.cultivo) + "</code>).";
+    }
+    var searchHint = [asig.campo ? asig.campo.split("-")[0].trim() : "", asig.lote || ""].filter(Boolean).join(" ");
+    alborShowPreloadWarn(warnHtml, cultRes.candidates, searchHint);
+  }
 
   document.getElementById("modalAlborAsigOverlay").classList.remove("open");
-  if (loaded.length) {
+  if (loaded.length && !missing.length) {
     showToast("Pre-cargado: " + loaded.join(", ") + ". Completá el resto de los campos.", "success");
+  } else if (loaded.length && missing.length) {
+    showToast("Pre-cargado: " + loaded.join(", ") + ". Revisá manualmente: " + missing.join(", ") + ".", "error");
   } else {
     showToast("La asignación no tuvo coincidencias exactas en Referencias; completá manualmente.", "error");
   }
 }
 
 /* ── Exportación Excel compatible con Albor ── */
+function fmtDateAlbor(dateStr) {
+  // Albor espera fechas con guiones "DD-MM-YYYY" (ej. "30-11-2026")
+  if (!dateStr) return "";
+  var s = String(dateStr).trim();
+  var p = s.split("-");
+  if (p.length === 3 && p[0].length === 4) {
+    return p[2] + "-" + p[1] + "-" + p[0];
+  }
+  return s.replace(/\//g, "-");
+}
+
+function alborExtractCode(rawVal) {
+  // Extrae únicamente el código previo al primer separador " - " (conservando guiones internos como "1-78413")
+  var s = String(rawVal == null ? "" : rawVal).trim();
+  if (!s) return "";
+  var sepIdx = s.indexOf(" - ");
+  return (sepIdx !== -1 ? s.slice(0, sepIdx) : s).trim();
+}
+
 function buildAlborWorkbookData(rows, refs) {
   var headers = (refs && refs.headers && refs.headers.length === 90) ? refs.headers : [];
   if (headers.length !== 90) throw new Error("Faltan las 90 cabeceras oficiales de Albor.");
@@ -5940,18 +6380,69 @@ function buildAlborWorkbookData(rows, refs) {
     var mode = row.modalidad || ALBOR_MODO_COS_VEI;
     var out = new Array(90);
     for (var c = 0; c < 90; c++) out[c] = "";
-    out[0] = mode;
+    out[0] = alborExtractCode(mode);
+
+    var fechaComp = fmtDateAlbor(row.fechaComprobante || row.fechaPartida);
+    out[1] = fechaComp;
+    out[2] = fechaComp;
 
     ALBOR_FIELDS.forEach(function(f) {
-      if (f.key === "modalidad") return;
+      if (f.key === "modalidad" || f.key === "fechaComprobante") return;
       if (!alborIsFieldActive(f, mode)) return;
-      var val = String(row[f.key] || "").trim();
-      if (f.key === "fechaPartida" && val) val = fmtDateExcel(val);
+      var rawVal = String(row[f.key] == null ? "" : row[f.key]).trim();
+      if (!rawVal) return;
+
+      var val;
+      if (f.key === "fechaPartida") {
+        val = fmtDateAlbor(rawVal);
+      } else if (f.extractCode) {
+        val = alborExtractCode(rawVal);
+      } else {
+        val = rawVal;
+      }
+
+      if (f.excelType === "int" && /^\d+$/.test(val)) {
+        val = parseInt(val, 10);
+      } else if (f.excelType === "int_no_pad" && /^[1-9]\d*$/.test(val)) {
+        val = parseInt(val, 10);
+      }
+
       out[f.colIndex] = val;
+      // Espejar código de Sucursal CPE en Numerador CPE (col 44) tal como exige Albor
+      if (f.key === "sucursalCpe") {
+        out[44] = val;
+      }
     });
     aoa.push(out);
   });
   return aoa;
+}
+
+function buildAlborReferenciasWorksheet(refs) {
+  var refHeaders = (refs && Array.isArray(refs.refHeaders) && refs.refHeaders.length === 38)
+    ? refs.refHeaders
+    : ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[1]; });
+  var refColKeys = (refs && Array.isArray(refs.refColKeys) && refs.refColKeys.length === 38)
+    ? refs.refColKeys
+    : ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[0]; });
+  var lists = (refs && refs.lists) || {};
+
+  var maxLen = 0;
+  for (var c = 0; c < refColKeys.length; c++) {
+    var arr = lists[refColKeys[c]] || [];
+    if (arr.length > maxLen) maxLen = arr.length;
+  }
+
+  var aoaRefs = [refHeaders.slice()];
+  for (var r = 0; r < maxLen; r++) {
+    var rowArr = new Array(refColKeys.length);
+    for (var col = 0; col < refColKeys.length; col++) {
+      var listArr = lists[refColKeys[col]];
+      rowArr[col] = (listArr && r < listArr.length) ? listArr[r] : null;
+    }
+    aoaRefs.push(rowArr);
+  }
+  return XLSX.utils.aoa_to_sheet(aoaRefs);
 }
 
 function exportarCosechasAlborExcel() {
@@ -5983,27 +6474,29 @@ function exportarCosechasAlborExcel() {
 
   var aoa = buildAlborWorkbookData(rowsToExport, ALBOR_STATE.refs);
   var ws = XLSX.utils.aoa_to_sheet(aoa);
-  // Mantener fechas, horas, pesos y distancia como texto '@' igual que ImportacionCosecha.xlsx
-  var textCols = [19, 20, 21, 52, 53, 56];
+  // Preservar formato texto '@' en fechas (DD-MM-YYYY), hora, distancia y códigos con ceros a la izquierda (ej. '0528', '00002', '03721')
+  var textCols = [1, 2, 14, 15, 40, 47, 52, 53, 56, 62, 64, 65, 66, 69, 70, 76, 78, 79, 80, 85, 86];
   for (var r = 1; r < aoa.length; r++) {
     for (var i = 0; i < textCols.length; i++) {
       var colIdx = textCols[i];
       var addr = XLSX.utils.encode_cell({ r: r, c: colIdx });
-      if (ws[addr] && ws[addr].v !== "") {
-        ws[addr].v = String(ws[addr].v);
+      if (ws[addr] && typeof ws[addr].v === "string" && ws[addr].v !== "") {
         ws[addr].t = "s";
         ws[addr].z = "@";
       }
     }
   }
 
+  var wsRefs = buildAlborReferenciasWorksheet(ALBOR_STATE.refs);
+
   var wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Cosechas a importar");
+  XLSX.utils.book_append_sheet(wb, wsRefs, "Referencias");
   var now = new Date();
   var fname = "ImportacionCosecha_Albor_" + fmtDateKey(now) + "_" +
     String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0") + ".xlsx";
   XLSX.writeFile(wb, fname);
-  showToast("Excel exportado para Albor (" + rowsToExport.length + " filas)", "success");
+  showToast("Excel exportado para Albor (" + rowsToExport.length + " filas + Referencias)", "success");
 }
 
 /* ── Inicialización y eventos del módulo Albor ── */
@@ -6026,6 +6519,25 @@ function alborBindUiEventsOnce() {
   form.querySelectorAll("input[name='alborModalidad']").forEach(function(rad) {
     rad.addEventListener("change", alborOnModalidadChange);
   });
+
+  var fpEl = document.getElementById("albor_fechaPartida");
+  var fcEl = document.getElementById("albor_fechaComprobante");
+  if (fpEl && fcEl) {
+    var syncFechaComp = function() {
+      if (!ALBOR_STATE.fechaCompManualOverride || !fcEl.value) {
+        fcEl.value = fpEl.value;
+        fcEl.setCustomValidity("");
+        alborSyncAria(fcEl, false, false);
+      }
+    };
+    fpEl.addEventListener("input", syncFechaComp);
+    fpEl.addEventListener("change", syncFechaComp);
+    var markManualFechaComp = function() {
+      ALBOR_STATE.fechaCompManualOverride = Boolean(fcEl.value && fpEl.value && fcEl.value !== fpEl.value);
+    };
+    fcEl.addEventListener("input", markManualFechaComp);
+    fcEl.addEventListener("change", markManualFechaComp);
+  }
 
   form.querySelectorAll(".albor-chip-btn[data-turno-val]").forEach(function(btn) {
     btn.addEventListener("click", function() {
@@ -6187,6 +6699,33 @@ function alborBindUiEventsOnce() {
     if (!btn) return;
     precargarDesdeAsignacion(btn.getAttribute("data-preload-asig"));
   });
+  var btnDismissWarn = document.getElementById("btnAlborDismissWarn");
+  if (btnDismissWarn) {
+    btnDismissWarn.addEventListener("click", alborHidePreloadWarn);
+  }
+  var warnChips = document.getElementById("alborPreloadWarnChips");
+  if (warnChips) {
+    warnChips.addEventListener("click", function(e) {
+      var pickBtn = e.target.closest("button[data-pick-cultivo]");
+      if (pickBtn) {
+        var val = pickBtn.getAttribute("data-pick-cultivo");
+        setAlborComboValue("cultivo", val);
+        alborCheckDismissPreloadWarn();
+        showToast("Código cultivo seleccionado", "success");
+        return;
+      }
+      var searchBtn = e.target.closest("button[data-search-cultivo]");
+      if (searchBtn) {
+        var q = searchBtn.getAttribute("data-search-cultivo") || "";
+        var inp = document.getElementById("albor_cultivo");
+        if (inp) {
+          inp.value = q;
+          inp.focus();
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    });
+  }
 }
 
 async function initAlborModule() {

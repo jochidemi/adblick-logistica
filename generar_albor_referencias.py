@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera albor_referencias.json deduplicado a partir de ImportacionCosecha.xlsx."""
+"""Genera albor_referencias.json deduplicado a partir del Excel oficial de Albor."""
 
 from __future__ import annotations
 
@@ -7,38 +7,69 @@ import datetime as dt
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import openpyxl
 
-SOURCE_XLSX = Path(__file__).resolve().parent / "ImportacionCosecha.xlsx"
-OUTPUT_JSON = Path(__file__).resolve().parent / "albor_referencias.json"
+BASE_DIR = Path(__file__).resolve().parent
+DEFAULT_CANDIDATES = [
+    BASE_DIR / "ImportacionCosecha 2627_ok.xlsx",
+    BASE_DIR / "ImportacionCosecha.xlsx",
+]
+SOURCE_XLSX = next((p for p in DEFAULT_CANDIDATES if p.exists()), DEFAULT_CANDIDATES[-1])
+OUTPUT_JSON = BASE_DIR / "albor_referencias.json"
 
-# Mapeo de columnas de la hoja 'Referencias' (1-based) a claves semanticas en JSON.
-# Varias columnas de 'Referencias' son identicas entre si y se deduplican aqui.
-REFERENCIAS_MAP: dict[str, tuple[int, str]] = {
-    "tipo_comprobante": (1, "Código tipo de comprobante"),       # A
-    "tipo_cpe": (2, "Tipo CPE"),                                 # B
-    "sucursal_cpe": (3, "Numerador CPE"),                        # C
-    "campana": (5, "Código campaña"),                            # E
-    "especie": (6, "Código especie"),                            # F
-    "cultivo": (8, "Código cultivo"),                            # H
-    "deposito": (9, "Código depósito"),                          # I
-    "contrato": (10, "Código contrato"),                         # J
-    "transportista": (15, "Código transportista"),               # O (identica a P)
-    "si_no": (17, "Mercaderia No Fumigada"),                     # Q (identica a Y)
-    "entregador_remitente": (18, "Código entregador"),           # R (identica a S y T)
-    "remitente_sec_dest": (21, "Código Remitente Comercial Venta Secundaria"),  # U (identica a V, W y AD)
-    "pais": (26, "Código país"),                                 # Z
-    "provincia": (27, "Código provincia"),                       # AA
-    "localidad": (28, "Código localidad procedencia"),           # AB
-    "partido": (29, "Código partido"),                           # AC
-    "destino": (31, "Código destino"),                           # AE
-    "catac": (33, "Código CATAC"),                               # AG
-    "chofer": (34, "Chofer (CUIT)"),                              # AH
-    "corredor": (37, "Código corredor"),                         # AK
-}
+# Mapeo completo de las 38 columnas de la hoja 'Referencias' (1-based) a claves semanticas en JSON.
+# Las columnas identicas apuntan a la misma clave para no duplicar peso en el JSON,
+# y REF_COLUMNS_SPEC permite reconstruir las 38 columnas exactas al exportar la pestaña 'Referencias'.
+REF_COLUMNS_SPEC: list[tuple[int, str, str]] = [
+    (1, "Código tipo de comprobante", "tipo_comprobante"),                        # A
+    (2, "Tipo CPE", "tipo_cpe"),                                                  # B
+    (3, "Numerador CPE", "sucursal_cpe"),                                         # C
+    (4, "Código socio", "socio"),                                                 # D
+    (5, "Código campaña", "campana"),                                             # E
+    (6, "Código especie", "especie"),                                             # F
+    (7, "Tipo de Grano", "tipo_grano"),                                            # G
+    (8, "Código cultivo", "cultivo"),                                             # H
+    (9, "Código depósito", "deposito"),                                           # I
+    (10, "Código contrato", "contrato"),                                          # J
+    (11, "Código contratista", "contratista"),                                    # K
+    (12, "Código embolsador", "embolsador"),                                      # L
+    (13, "Código variedad semilla", "variedad_semilla"),                          # M
+    (14, "Código personal controlador", "controlador"),                           # N
+    (15, "Código transportista", "transportista"),                                # O
+    (16, "Código intermediario flete", "transportista"),                          # P (identica a O)
+    (17, "Mercaderia No Fumigada", "si_no"),                                      # Q
+    (18, "Código entregador", "entregador_remitente"),                            # R
+    (19, "Código intermediario", "entregador_remitente"),                         # S (identica a R)
+    (20, "Código remitente", "entregador_remitente"),                             # T (identica a R)
+    (21, "Código Remitente Comercial Venta Secundaria", "remitente_sec_dest"),    # U
+    (22, "Código Remitente Comercial Venta Secundaria 2", "remitente_sec_dest"),  # V (identica a U)
+    (23, "Código Recibidor", "remitente_sec_dest"),                               # W (identica a U)
+    (24, "Código puerto", "puerto"),                                              # X
+    (25, "Realiza la solicitud como Productor", "si_no"),                         # Y (identica a Q)
+    (26, "Código país", "pais"),                                                  # Z
+    (27, "Código provincia", "provincia"),                                        # AA
+    (28, "Código localidad procedencia", "localidad"),                            # AB
+    (29, "Código partido", "partido"),                                            # AC
+    (30, "Código destinatario/mercado a termino", "remitente_sec_dest"),          # AD (identica a U)
+    (31, "Código destino", "destino"),                                            # AE
+    (32, "Tipo de Flete", "tipo_flete"),                                          # AF
+    (33, "Código CATAC", "catac"),                                                # AG
+    (34, "Chofer (CUIT)", "chofer"),                                              # AH
+    (35, "Código Personal Chofer", "personal_chofer"),                            # AI
+    (36, "Código Camión Personal", "camion_personal"),                            # AJ
+    (37, "Código corredor", "corredor"),                                          # AK
+    (38, "Código extractor", "extractor"),                                        # AL
+]
+
+# Primera aparicion de cada clave para poblar lists sin releer columnas identicas
+REFERENCIAS_MAP: dict[str, tuple[int, str]] = {}
+for _col_idx, _hdr, _key in REF_COLUMNS_SPEC:
+    if _key not in REFERENCIAS_MAP:
+        REFERENCIAS_MAP[_key] = (_col_idx, _hdr)
 
 
 def load_workbook_safe(path: Path) -> tuple[openpyxl.Workbook, Path | None]:
@@ -118,10 +149,15 @@ def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPU
                 items = ["Sí", "No"]
             lists[key] = items
 
+        ref_headers = [hdr for _, hdr, _ in REF_COLUMNS_SPEC]
+        ref_col_keys = [key for _, _, key in REF_COLUMNS_SPEC]
+
         payload = {
             "version": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "source": xlsx_path.name,
             "headers": headers,
+            "refHeaders": ref_headers,
+            "refColKeys": ref_col_keys,
             "lists": lists,
         }
 
@@ -137,8 +173,9 @@ def build_referencias_json(xlsx_path: Path = SOURCE_XLSX, out_path: Path = OUTPU
 
 
 if __name__ == "__main__":
-    data = build_referencias_json()
+    src = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else SOURCE_XLSX
+    data = build_referencias_json(src)
     size_kb = OUTPUT_JSON.stat().st_size / 1024
-    print(f"Generado {OUTPUT_JSON.name} ({size_kb:.1f} KB), {len(data['headers'])} headers.")
+    print(f"Generado {OUTPUT_JSON.name} desde {src.name} ({size_kb:.1f} KB), {len(data['headers'])} headers, {len(data['refHeaders'])} cols Referencias.")
     for k, v in data["lists"].items():
         print(f"  - {k}: {len(v)} items")
