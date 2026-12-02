@@ -125,6 +125,54 @@ input[type=number] { -moz-appearance: textfield; }
 .group-header.primary-group .group-sub { color: #ccc; }
 .group-title { font-size: 14px; font-weight: 700; color: var(--dark); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .group-sub { font-size: 12px; color: var(--gray); font-weight: 500; }
+details.group-block > summary.group-header {
+  list-style: none;
+}
+details.group-block > summary.group-header::-webkit-details-marker {
+  display: none;
+}
+details.group-block:not([open]) > summary.group-header {
+  border-bottom: none;
+}
+details.group-block > summary.group-header .group-title::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+details.group-block[open] > summary.group-header .group-title::before {
+  rotate: 0deg;
+}
+details.group-block::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+details.group-block:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details.group-block > summary.group-header .group-title::before {
+    transition: rotate 0.2s;
+  }
+  details.group-block::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+.pedido-card-grouped {
+  padding: 14px 16px;
+  border-top: 1px solid #f0f0f0;
+  transition: background 0.15s;
+}
+.pedido-card-grouped:first-child { border-top: none; }
+.pedido-card-grouped:hover { background: #fffdf5; }
 .subgroup-block {
   border-top: 1px solid var(--border);
 }
@@ -613,13 +661,53 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
       </div>
     </div>
 
-    <!-- SUB-TAB OPERADOR: MIS PEDIDOS -->
+    <!-- SUB-TAB OPERADOR: MIS PEDIDOS (AGRUPADOS POR CAMPO POR DEFECTO) -->
     <div class="tab-content" id="tab-mispedidos">
       <div class="main" style="padding-top:4px;">
         <div class="section-header" style="margin-top:8px;">
-          <h3 id="misPedidosTitle">Mis pedidos cargados</h3>
+          <div>
+            <h3 id="misPedidosTitle">Mis pedidos cargados</h3>
+            <p style="font-size:12px;color:var(--gray);margin-top:2px;">Consulta, edición y eliminación de tus pedidos, agrupados por campo por defecto.</p>
+          </div>
           <button class="btn btn-secondary" onclick="cargarMisPedidos()" style="font-size:12px;padding:6px 12px;">Actualizar</button>
         </div>
+
+        <!-- FILTROS OPERADOR MIS PEDIDOS -->
+        <div class="card" style="padding:12px 14px;margin-bottom:14px;background:#fffbe8;border-color:#f5e09a;">
+          <div class="form-row" style="gap:10px;">
+            <div class="field" style="flex:1;min-width:160px;">
+              <label for="opPedGroup">Agrupar por</label>
+              <select id="opPedGroup" onchange="renderMisPedidos()">
+                <option value="campo" selected>Campo (por defecto)</option>
+                <option value="fecha">Fecha de pedido</option>
+                <option value="cultivo">Cultivo</option>
+                <option value="none">Sin agrupar</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:160px;">
+              <label for="opPedFiltCampo">Campo</label>
+              <select id="opPedFiltCampo" onchange="renderMisPedidos()">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:140px;">
+              <label for="opPedFiltCultivo">Cultivo</label>
+              <select id="opPedFiltCultivo" onchange="renderMisPedidos()">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:140px;">
+              <label for="opPedFiltFecha">Fecha</label>
+              <input type="date" id="opPedFiltFecha" onchange="renderMisPedidos()">
+            </div>
+            <div class="field" style="flex:1.2;min-width:180px;">
+              <label for="opPedFiltTexto">Buscar (Campo / Lote / Coment.)</label>
+              <input type="text" id="opPedFiltTexto" placeholder="Filtrar..." oninput="renderMisPedidos()">
+            </div>
+            <button class="btn btn-secondary" style="font-size:11px;padding:7px 12px;" onclick="limpiarFiltrosMisPedidos()">Limpiar</button>
+          </div>
+        </div>
+
         <div id="misPedidosContainer">
           <div class="loading-pedidos">Cargando pedidos...</div>
         </div>
@@ -2268,6 +2356,226 @@ function isAsignacionFallbackItem(item) {
 }
 
 // ── MIS PEDIDOS ──
+var MIS_PEDIDOS_ITEMS_CACHE = [];
+
+function parseFechaPedidoKey(str) {
+  var s = String(str || "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    var dd = m[1].length === 1 ? ("0" + m[1]) : m[1];
+    var mm = m[2].length === 1 ? ("0" + m[2]) : m[2];
+    return m[3] + "-" + mm + "-" + dd;
+  }
+  return s;
+}
+
+function getPedidoTotalCamiones(f) {
+  var tot = 0;
+  for (var d = 0; d < 7; d++) tot += (parseInt(f["Camiones" + d]) || 0);
+  return tot;
+}
+
+function poblarFiltrosMisPedidos(items) {
+  var camposSet = {}, cultivosSet = {};
+  (items || []).forEach(function(item) {
+    var f = item.fields || {};
+    var c = String(f.Campo || "").trim();
+    var cu = String(f.Cultivo || "").trim();
+    if (c) camposSet[c] = true;
+    if (cu) cultivosSet[cu] = true;
+  });
+
+  function fillSel(id, valuesObj, allLabel) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var cur = sel.value;
+    var html = "<option value=\"\">" + allLabel + "</option>";
+    Object.keys(valuesObj).sort(function(a, b) { return a.localeCompare(b, "es"); }).forEach(function(v) {
+      html += "<option value=\"" + escHtml(v) + "\">" + escHtml(v) + "</option>";
+    });
+    sel.innerHTML = html;
+    if (cur && valuesObj[cur]) sel.value = cur;
+  }
+
+  fillSel("opPedFiltCampo", camposSet, "Todos");
+  fillSel("opPedFiltCultivo", cultivosSet, "Todos");
+}
+
+function limpiarFiltrosMisPedidos() {
+  var g = document.getElementById("opPedGroup");
+  if (g) g.value = "campo";
+  var fc = document.getElementById("opPedFiltCampo");
+  if (fc) fc.value = "";
+  var fcu = document.getElementById("opPedFiltCultivo");
+  if (fcu) fcu.value = "";
+  var ff = document.getElementById("opPedFiltFecha");
+  if (ff) ff.value = "";
+  var ft = document.getElementById("opPedFiltTexto");
+  if (ft) ft.value = "";
+  renderMisPedidos();
+}
+
+function buildPedidoItemHtml(item, dates, targetOp, opts) {
+  var f = item.fields;
+  var id = item.id;
+  var lote = extractPedidoLote(f);
+  var comClean = cleanPedidoComentarios(f);
+  var inGroup = !!(opts && opts.inGroup);
+  var hideCampoTitle = !!(opts && opts.hideCampoTitle);
+  var html = "<div class=\"" + (inGroup ? "pedido-card-grouped" : "pedido-card") + "\">";
+  html += "<div class=\"pedido-header\">";
+  html += "<div>";
+  if (!hideCampoTitle) {
+    html += "<div class=\"pedido-campo\">" + escHtml(f.Campo || "") + "</div>";
+  }
+  html += "<div class=\"pedido-cultivo\"" + (hideCampoTitle ? " style=\"margin-top:0;\"" : "") + ">" + escHtml(f.Cultivo || "") + (lote ? " <span class=\"pedido-lote\">Lote: " + escHtml(lote) + "</span>" : "") + "</div>";
+  html += "<div class=\"pedido-meta\">Pedido el " + escHtml(f.FechaPedido || "") +
+          (!hideCampoTitle ? (" &nbsp;|&nbsp; Zona: " + escHtml(f.Zona || "-")) : "") +
+          (targetOp === "__ALL__" && f.Usuario ? (" &nbsp;|&nbsp; Operador: <strong>" + escHtml(f.Usuario) + "</strong>") : "") +
+          "</div>";
+  if (comClean) html += "<div class=\"pedido-meta\" style=\"margin-top:2px;\">Comentario: " + escHtml(comClean) + "</div>";
+  html += "</div>";
+  html += "<div class=\"pedido-actions\">";
+  html += "<button class=\"btn btn-edit\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"abrirEdicion('" + id + "')\">Editar</button>";
+  html += "<button class=\"btn btn-danger\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"eliminarPedido('" + id + "')\">Eliminar</button>";
+  html += "</div></div>";
+  html += "<div class=\"pedido-dias\">";
+  for (var d = 0; d < 7; d++) {
+    var cam = parseInt(f["Camiones" + d]) || 0;
+    var emb = f["Embolsar" + d];
+    var fechaKey = f["Fecha" + d];
+    var fechaLabel = "";
+    if (fechaKey) {
+      var fkp = fechaKey.split("-");
+      var dp = new Date(parseInt(fkp[0]), parseInt(fkp[1]) - 1, parseInt(fkp[2]));
+      fechaLabel = fmtDateShort(dp);
+    } else {
+      fechaLabel = fmtDateShort(dates[d]);
+    }
+    html += "<div class=\"dia-chip" + (cam > 0 ? " tiene-camiones" : "") + "\">";
+    html += "<div class=\"dc-fecha\">" + fechaLabel + "</div>";
+    html += "<div class=\"dc-cam\">" + (cam > 0 ? cam : "-") + "</div>";
+    if (emb) html += "<div class=\"dc-emb\">EMBOLSAR</div>";
+    html += "</div>";
+  }
+  html += "</div></div>";
+  return html;
+}
+
+function renderMisPedidos() {
+  var container = document.getElementById("misPedidosContainer");
+  if (!container) return;
+  if (!MIS_PEDIDOS_ITEMS_CACHE || MIS_PEDIDOS_ITEMS_CACHE.length === 0) {
+    container.innerHTML = "<div class=\"empty-state\">No hay pedidos cargados para mostrar.</div>";
+    return;
+  }
+
+  var fCampo = (document.getElementById("opPedFiltCampo") || {}).value || "";
+  var fCultivo = (document.getElementById("opPedFiltCultivo") || {}).value || "";
+  var fFecha = (document.getElementById("opPedFiltFecha") || {}).value || "";
+  var fTexto = normStr((document.getElementById("opPedFiltTexto") || {}).value || "");
+
+  var filtered = MIS_PEDIDOS_ITEMS_CACHE.filter(function(item) {
+    var f = item.fields || {};
+    var campo = String(f.Campo || "").trim();
+    var cultivo = String(f.Cultivo || "").trim();
+    if (fCampo && campo !== fCampo) return false;
+    if (fCultivo && cultivo !== fCultivo) return false;
+    if (fFecha) {
+      var matchFecha = parseFechaPedidoKey(f.FechaPedido) === fFecha;
+      if (!matchFecha) {
+        for (var d = 0; d < 7; d++) {
+          if (f["Fecha" + d] === fFecha && (parseInt(f["Camiones" + d]) || 0) > 0) {
+            matchFecha = true;
+            break;
+          }
+        }
+      }
+      if (!matchFecha) return false;
+    }
+    if (fTexto) {
+      var lote = extractPedidoLote(f);
+      var comClean = cleanPedidoComentarios(f);
+      var blob = normStr([campo, f.Zona, cultivo, lote, f.FechaPedido, f.Usuario, comClean].join(" "));
+      if (blob.indexOf(fTexto) === -1) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = "<div class=\"empty-state\">No hay pedidos cargados con los filtros seleccionados.</div>";
+    return;
+  }
+
+  var dates = getDates();
+  var targetOp = getTargetOperador();
+  var groupMode = (document.getElementById("opPedGroup") || {}).value || "campo";
+
+  if (groupMode === "none") {
+    var htmlFlat = "";
+    filtered.forEach(function(item) {
+      htmlFlat += buildPedidoItemHtml(item, dates, targetOp, { inGroup: false, hideCampoTitle: false });
+    });
+    container.innerHTML = htmlFlat;
+    return;
+  }
+
+  var groups = {};
+  filtered.forEach(function(item) {
+    var f = item.fields || {};
+    var gKey = "";
+    var gTitle = "";
+    var gSub = "";
+    var gIcon = "🌾";
+    if (groupMode === "campo") {
+      gKey = String(f.Campo || "").trim() || "Sin campo asignado";
+      gTitle = gKey;
+      gSub = f.Zona ? ("Zona: " + f.Zona) : "";
+      gIcon = "🌾";
+    } else if (groupMode === "fecha") {
+      gKey = parseFechaPedidoKey(f.FechaPedido) || "0000-00-00";
+      gTitle = f.FechaPedido ? ("Pedido el " + f.FechaPedido) : "Sin fecha";
+      gIcon = "📅";
+    } else if (groupMode === "cultivo") {
+      gKey = String(f.Cultivo || "").trim() || "Sin cultivo";
+      gTitle = gKey;
+      gIcon = "🌱";
+    }
+    if (!groups[gKey]) groups[gKey] = { title: gTitle, sub: gSub, icon: gIcon, rows: [], totalCamiones: 0 };
+    if (!groups[gKey].sub && gSub) groups[gKey].sub = gSub;
+    groups[gKey].rows.push(item);
+    groups[gKey].totalCamiones += getPedidoTotalCamiones(f);
+  });
+
+  var sortedKeys = Object.keys(groups).sort(function(a, b) {
+    if (groupMode === "fecha") return b.localeCompare(a);
+    return a.localeCompare(b, "es");
+  });
+
+  var html = "";
+  sortedKeys.forEach(function(k) {
+    var g = groups[k];
+    var countText = g.rows.length + " " + (g.rows.length === 1 ? "pedido" : "pedidos");
+    if (g.totalCamiones > 0) {
+      countText += " · " + g.totalCamiones + " " + (g.totalCamiones === 1 ? "camión" : "camiones");
+    }
+    html += "<details class=\"group-block\" open>";
+    html += "<summary class=\"group-header\">";
+    html += "<div class=\"group-title\">" + g.icon + " " + escHtml(g.title) + (g.sub ? " <span class=\"group-sub\">&middot; " + escHtml(g.sub) + "</span>" : "") + "</div>";
+    html += "<span class=\"badge\">" + countText + "</span>";
+    html += "</summary>";
+    html += "<div class=\"group-pedidos-list\">";
+    g.rows.forEach(function(item) {
+      html += buildPedidoItemHtml(item, dates, targetOp, { inGroup: true, hideCampoTitle: groupMode === "campo" });
+    });
+    html += "</div></details>";
+  });
+
+  container.innerHTML = html;
+}
+
 async function cargarMisPedidos() {
   var container = document.getElementById("misPedidosContainer");
   container.innerHTML = "<div class=\"loading-pedidos\">Cargando...</div>";
@@ -2286,52 +2594,15 @@ async function cargarMisPedidos() {
     }
     var items = rawItems.map(function(i) { return { id: i.id, fields: i.fields }; });
     items = items.filter(function(item) { return matchOperadorName(item.fields.Usuario, targetOp); });
-    items.sort(function(a, b) { return (b.fields.FechaPedido||"").localeCompare(a.fields.FechaPedido||""); });
-    if (items.length === 0) {
-      container.innerHTML = "<div class=\"empty-state\">No hay pedidos cargados para mostrar.</div>"; return;
-    }
-    var dates = getDates();
-    var html = "";
-    for (var i = 0; i < items.length; i++) {
-      var f = items[i].fields;
-      var id = items[i].id;
-      var lote = extractPedidoLote(f);
-      var comClean = cleanPedidoComentarios(f);
-      html += "<div class=\"pedido-card\">";
-      html += "<div class=\"pedido-header\">";
-      html += "<div><div class=\"pedido-campo\">" + escHtml(f.Campo||"") + "</div>";
-      html += "<div class=\"pedido-cultivo\">" + escHtml(f.Cultivo||"") + (lote ? " <span class=\"pedido-lote\">Lote: " + escHtml(lote) + "</span>" : "") + "</div>";
-      html += "<div class=\"pedido-meta\">Pedido el " + escHtml(f.FechaPedido||"") + " &nbsp;|&nbsp; Zona: " + escHtml(f.Zona||"-") + (targetOp === "__ALL__" && f.Usuario ? (" &nbsp;|&nbsp; Operador: <strong>" + escHtml(f.Usuario) + "</strong>") : "") + "</div>";
-      if (comClean) html += "<div class=\"pedido-meta\" style=\"margin-top:2px;\">Comentario: " + escHtml(comClean) + "</div>";
-      html += "</div>";
-      html += "<div class=\"pedido-actions\">";
-      html += "<button class=\"btn btn-edit\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"abrirEdicion('" + id + "')\" >Editar</button>";
-      html += "<button class=\"btn btn-danger\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"eliminarPedido('" + id + "')\">Eliminar</button>";
-      html += "</div></div>";
-      html += "<div class=\"pedido-dias\">";
-      for (var d = 0; d < 7; d++) {
-        var cam = parseInt(f["Camiones" + d]) || 0;
-        var emb = f["Embolsar" + d];
-        var fechaKey = f["Fecha" + d];
-        var fechaLabel = "";
-        if (fechaKey) {
-          var fkp = fechaKey.split("-"); var dp = new Date(parseInt(fkp[0]), parseInt(fkp[1])-1, parseInt(fkp[2]));
-          fechaLabel = fmtDateShort(dp);
-        } else {
-          fechaLabel = fmtDateShort(dates[d]);
-        }
-        html += "<div class=\"dia-chip" + (cam > 0 ? " tiene-camiones" : "") + "\">";
-        html += "<div class=\"dc-fecha\">" + fechaLabel + "</div>";
-        html += "<div class=\"dc-cam\">" + (cam > 0 ? cam : "-") + "</div>";
-        if (emb) html += "<div class=\"dc-emb\">EMBOLSAR</div>";
-        html += "</div>";
-      }
-      html += "</div></div>";
-    }
-    container.innerHTML = html;
+    items.sort(function(a, b) {
+      return parseFechaPedidoKey(b.fields.FechaPedido).localeCompare(parseFechaPedidoKey(a.fields.FechaPedido));
+    });
+    MIS_PEDIDOS_ITEMS_CACHE = items;
     // Store items for editing
     window._misPedidosItems = {};
     items.forEach(function(item) { window._misPedidosItems[item.id] = item.fields; });
+    poblarFiltrosMisPedidos(items);
+    renderMisPedidos();
   } catch(e) {
     container.innerHTML = "<div class=\"empty-state\">Error al cargar pedidos: " + e.message + "</div>";
   }
