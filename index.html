@@ -546,6 +546,107 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
   .albor-table td:nth-child(9)::before { content: var(--label-9) ": "; }
   .albor-table td:nth-child(10)::before { content: var(--label-10) ": "; }
 }
+
+/* ── OCV (ORDEN DE CARGA VIRTUAL) ── */
+.ocv-badge-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--dark); color: var(--yellow); border: 1px solid var(--dark);
+  border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 700;
+  font-family: Consolas, monospace; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.ocv-badge-btn:hover { background: #333; color: #ffe07a; }
+.ocv-num-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--dark); color: var(--yellow);
+  border-radius: 6px; padding: 3px 10px; font-size: 12.5px; font-weight: 800;
+  font-family: Consolas, monospace; letter-spacing: 0.03em; white-space: nowrap;
+}
+.ocv-status-vigente {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+  border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.ocv-status-anulada {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #fdecea; color: #c0392b; border: 1px solid #f5c6cb;
+  border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.ocv-card-anulada { opacity: 0.85; border-color: #f5c6cb; }
+.ocv-card-anulada > summary.group-header { background: #fdf4f4; }
+.ocv-anulada-banner {
+  background: #fdecea; color: #a93226; border-bottom: 1px solid #f5c6cb;
+  padding: 8px 16px; font-size: 12px; font-weight: 600;
+}
+.ocv-header-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.ocv-chk {
+  width: 15px; height: 15px; accent-color: var(--yellow-dark); cursor: pointer;
+}
+.ocv-chk:disabled { cursor: not-allowed; opacity: 0.45; }
+.ocv-sel-bar {
+  display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--dark); color: var(--white); border-radius: 8px;
+  padding: 9px 14px; margin-bottom: 12px; font-size: 12.5px;
+}
+.ocv-sel-bar.visible { display: flex; }
+
+/* Native <dialog> modals for OCV (modern-web-guidance: dialog) */
+dialog.ocv-dialog {
+  border: none; border-radius: 12px; padding: 0;
+  width: min(920px, calc(100vw - 28px)); max-height: calc(100vh - 36px);
+  margin: auto; background: var(--white); color: var(--dark);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.28); overflow: hidden;
+}
+dialog.ocv-dialog.ocv-dialog-sm {
+  width: min(520px, calc(100vw - 28px));
+}
+dialog.ocv-dialog[open] {
+  display: flex; flex-direction: column;
+}
+dialog.ocv-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.ocv-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ocv-dialog-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: 16px 20px; border-bottom: 1px solid var(--border); background: #fafafa;
+}
+.ocv-dialog-head h1 {
+  font-size: 16px; font-weight: 800; color: var(--dark); margin: 0;
+}
+.ocv-dialog-body {
+  padding: 16px 20px; overflow-y: auto; flex: 1;
+}
+.ocv-dialog-foot {
+  display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 12px 20px; border-top: 1px solid var(--border); background: #fafafa;
+}
+.ocv-preview-summary {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px; background: #fffbe8; border: 1px solid #f0e090;
+  border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px;
+}
+.ocv-preview-summary .ops-lbl {
+  font-size: 10.5px; font-weight: 700; color: #7a6000; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.ocv-preview-summary .ops-val {
+  font-size: 13px; font-weight: 700; color: var(--dark); margin-top: 2px;
+}
+.ocv-success-box {
+  background: #e6f4ea; border: 1.5px solid #b7dfbf; border-radius: 10px;
+  padding: 18px 20px; text-align: center;
+}
+.ocv-success-box h2 { color: #1e7e34; font-size: 17px; margin-bottom: 6px; }
+.ocv-success-box p { font-size: 13px; color: #333; margin-bottom: 14px; }
+.ocv-form-error {
+  color: #c0392b; font-size: 12px; font-weight: 600; margin-top: 6px; min-height: 16px;
+}
 </style>
 </head>
 <body>
@@ -583,6 +684,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
       <div class="subtab active" data-subtab="nuevo" onclick="switchSubTab('operador','nuevo')">Nuevo pedido</div>
       <div class="subtab" data-subtab="mispedidos" onclick="switchSubTab('operador','mispedidos')">Mis pedidos</div>
       <div class="subtab" data-subtab="op-asignaciones" onclick="switchSubTab('operador','op-asignaciones')">Asignaciones</div>
+      <div class="subtab" data-subtab="op-ocv" onclick="switchSubTab('operador','op-ocv')">OCV</div>
     </div>
 
     <div class="main" style="padding-bottom:0;">
@@ -724,7 +826,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-green" onclick="exportarAsignacionesExcel('operador')" style="font-size:12px;padding:7px 12px;">📥 Descargar Excel</button>
-            <button class="btn btn-dark" onclick="exportarAsignacionesPDF('operador')" style="font-size:12px;padding:7px 12px;">📄 Descargar PDF</button>
+            <button class="btn btn-dark" id="btnEmitirOcvOp" onclick="abrirModalEmitirOcv('operador')" style="font-size:12px;padding:7px 12px;">📋 Emitir OCV</button>
             <button class="btn btn-secondary" onclick="cargarAsignacionesUI()" style="font-size:12px;padding:7px 12px;">Actualizar</button>
           </div>
         </div>
@@ -765,8 +867,59 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
           </div>
         </div>
 
+        <div id="opOcvSelBar" class="ocv-sel-bar">
+          <span id="opOcvSelText">0 asignaciones seleccionadas</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" style="font-size:11.5px;padding:5px 12px;" onclick="abrirModalEmitirOcv('operador')">📋 Emitir OCV con seleccionadas</button>
+            <button type="button" class="btn btn-secondary" style="font-size:11.5px;padding:5px 10px;" onclick="limpiarSeleccionOcv('operador')">Quitar selección</button>
+          </div>
+        </div>
+
         <div id="opAsignacionesContainer">
           <div class="loading-pedidos">Cargando asignaciones...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB OPERADOR: HISTORIAL DE OCV -->
+    <div class="tab-content" id="tab-op-ocv">
+      <div class="main" style="padding-top:4px;">
+        <div class="section-header" style="margin-top:8px;">
+          <div>
+            <h3>Órdenes de Carga Virtual (OCV)</h3>
+            <p style="font-size:12px;color:var(--gray);margin-top:2px;">Historial de OCVs de tus pedidos y campos para consultar, re-descargar PDF, compartir por WhatsApp o anular.</p>
+          </div>
+          <button class="btn btn-secondary" onclick="cargarOcvsUI(true)" style="font-size:12px;padding:7px 12px;">Actualizar</button>
+        </div>
+
+        <div id="opOcvKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;"></div>
+
+        <div class="card" style="padding:12px 14px;margin-bottom:14px;background:#fffbe8;border-color:#f5e09a;">
+          <div class="form-row" style="gap:10px;">
+            <div class="field" style="flex:0.8;min-width:130px;">
+              <label for="opOcvFiltEstado">Estado</label>
+              <select id="opOcvFiltEstado" onchange="renderOcvHistorial('operador')">
+                <option value="">Todas</option>
+                <option value="Vigente" selected>Vigentes</option>
+                <option value="Anulada">Anuladas</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:160px;">
+              <label for="opOcvFiltCampo">Campo</label>
+              <select id="opOcvFiltCampo" onchange="renderOcvHistorial('operador')">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1.5;min-width:200px;">
+              <label for="opOcvFiltTexto">Buscar (N° OCV / Chofer / Patente / Transp.)</label>
+              <input type="text" id="opOcvFiltTexto" placeholder="Ej: OCV-0001, chofer, patente..." oninput="renderOcvHistorial('operador')">
+            </div>
+            <button class="btn btn-secondary" style="font-size:11px;padding:7px 12px;" onclick="limpiarFiltrosOcv('operador')">Limpiar</button>
+          </div>
+        </div>
+
+        <div id="opOcvContainer">
+          <div class="loading-pedidos">Cargando OCVs...</div>
         </div>
       </div>
     </div>
@@ -778,6 +931,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
   <div class="view-panel" id="view-logistica">
     <div class="subtabs" id="subtabs-logistica">
       <div class="subtab active" data-subtab="log-asignaciones" onclick="switchSubTab('logistica','log-asignaciones')">Asignaciones</div>
+      <div class="subtab" data-subtab="log-ocv" onclick="switchSubTab('logistica','log-ocv')">OCV</div>
       <div class="subtab" data-subtab="albor" onclick="switchSubTab('logistica','albor')">Exportar Albor</div>
       <div class="subtab" data-subtab="descargas" onclick="switchSubTab('logistica','descargas')">Descargas</div>
       <div class="subtab" data-subtab="metricas" onclick="switchSubTab('logistica','metricas')">Métricas</div>
@@ -795,7 +949,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="abrirModalAsignacionDirecta()">+ Nueva asignación directa</button>
             <button class="btn btn-green" onclick="exportarAsignacionesExcel('logistica')" style="font-size:12px;padding:8px 14px;">📥 Descargar Excel</button>
-            <button class="btn btn-dark" onclick="exportarAsignacionesPDF('logistica')" style="font-size:12px;padding:8px 14px;">📄 Descargar PDF</button>
+            <button class="btn btn-dark" id="btnEmitirOcvLog" onclick="abrirModalEmitirOcv('logistica')" style="font-size:12px;padding:8px 14px;">📋 Emitir OCV</button>
             <button class="btn btn-secondary" onclick="cargarAsignacionesUI(true)" style="font-size:12px;padding:8px 14px;">Actualizar</button>
           </div>
         </div>
@@ -879,9 +1033,60 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
             </div>
           </div>
 
+          <div id="logOcvSelBar" class="ocv-sel-bar">
+            <span id="logOcvSelText">0 asignaciones seleccionadas</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" style="font-size:11.5px;padding:5px 12px;" onclick="abrirModalEmitirOcv('logistica')">📋 Emitir OCV con seleccionadas</button>
+              <button type="button" class="btn btn-secondary" style="font-size:11.5px;padding:5px 10px;" onclick="limpiarSeleccionOcv('logistica')">Quitar selección</button>
+            </div>
+          </div>
+
           <div id="logAsignacionesContainer">
             <div class="loading-pedidos">Cargando asignaciones...</div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB LOGÍSTICA: HISTORIAL DE OCV -->
+    <div class="tab-content" id="tab-log-ocv">
+      <div class="main">
+        <div class="section-header" style="margin-bottom:14px;">
+          <div>
+            <h3>Órdenes de Carga Virtual (OCV)</h3>
+            <p style="font-size:12px;color:var(--gray);margin-top:2px;">Registro oficial de todas las OCVs emitidas en SharePoint (<code>Ordenes_Carga_Virtual</code>). Re-descargá PDFs, copiá resumen WhatsApp o anulá órdenes.</p>
+          </div>
+          <button class="btn btn-secondary" onclick="cargarOcvsUI(true)" style="font-size:12px;padding:8px 14px;">Actualizar</button>
+        </div>
+
+        <div id="logOcvKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;"></div>
+
+        <div class="card" style="padding:12px 14px;margin-bottom:14px;background:#fffbe8;border-color:#f5e09a;">
+          <div class="form-row" style="gap:10px;">
+            <div class="field" style="flex:0.8;min-width:130px;">
+              <label for="logOcvFiltEstado">Estado</label>
+              <select id="logOcvFiltEstado" onchange="renderOcvHistorial('logistica')">
+                <option value="">Todas</option>
+                <option value="Vigente" selected>Vigentes</option>
+                <option value="Anulada">Anuladas</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:160px;">
+              <label for="logOcvFiltCampo">Campo</label>
+              <select id="logOcvFiltCampo" onchange="renderOcvHistorial('logistica')">
+                <option value="">Todos</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1.5;min-width:200px;">
+              <label for="logOcvFiltTexto">Buscar (N° OCV / Chofer / Patente / Transp. / Emisor)</label>
+              <input type="text" id="logOcvFiltTexto" placeholder="Ej: OCV-0001, chofer, patente..." oninput="renderOcvHistorial('logistica')">
+            </div>
+            <button class="btn btn-secondary" style="font-size:11px;padding:7px 12px;" onclick="limpiarFiltrosOcv('logistica')">Limpiar</button>
+          </div>
+        </div>
+
+        <div id="logOcvContainer">
+          <div class="loading-pedidos">Cargando OCVs...</div>
         </div>
       </div>
     </div>
@@ -1599,6 +1804,49 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
   </div>
 </div>
 
+<!-- MODAL NATIVO: EMITIR OCV (ORDEN DE CARGA VIRTUAL) -->
+<dialog id="dialogEmitirOcv" class="ocv-dialog" aria-labelledby="dialogEmitirOcvTitle">
+  <div class="ocv-dialog-head">
+    <div>
+      <h1 id="dialogEmitirOcvTitle">Emitir Orden de Carga Virtual (OCV)</h1>
+      <div id="dialogEmitirOcvSub" style="font-size:12px;color:var(--gray);margin-top:2px;">Revisá las asignaciones incluidas antes de registrar la OCV en SharePoint y descargar el PDF.</div>
+    </div>
+    <button type="button" class="modal-close" aria-label="Cerrar" onclick="cerrarDialogOcv('dialogEmitirOcv')">&#x2715;</button>
+  </div>
+  <div class="ocv-dialog-body" id="dialogEmitirOcvBody"></div>
+  <div class="ocv-dialog-foot" id="dialogEmitirOcvFoot">
+    <form method="dialog" style="margin:0;">
+      <button type="submit" class="btn btn-secondary" value="cancel">Cancelar</button>
+    </form>
+    <button type="button" class="btn btn-primary" id="btnConfirmarEmitirOcv" autofocus onclick="confirmarEmitirOcv()">📋 Confirmar y Emitir OCV</button>
+  </div>
+</dialog>
+
+<!-- MODAL NATIVO: ANULAR OCV -->
+<dialog id="dialogAnularOcv" class="ocv-dialog ocv-dialog-sm" aria-labelledby="dialogAnularOcvTitle">
+  <div class="ocv-dialog-head">
+    <div>
+      <h1 id="dialogAnularOcvTitle">Anular Orden de Carga Virtual</h1>
+      <div id="dialogAnularOcvSub" style="font-size:12px;color:var(--gray);margin-top:2px;">Las asignaciones vinculadas quedarán liberadas para emitir una nueva OCV.</div>
+    </div>
+    <button type="button" class="modal-close" aria-label="Cerrar" onclick="cerrarDialogOcv('dialogAnularOcv')">&#x2715;</button>
+  </div>
+  <div class="ocv-dialog-body">
+    <div id="dialogAnularOcvInfo" style="background:#fdf4f4;border:1px solid #f5c6cb;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;"></div>
+    <div class="field">
+      <label for="ocvAnularMotivo">Motivo de anulación (obligatorio)</label>
+      <textarea id="ocvAnularMotivo" placeholder="Ej: Cambio de chofer o patente, corrección de lote/campo..." style="min-height:76px;"></textarea>
+      <div id="ocvAnularError" class="ocv-form-error" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="ocv-dialog-foot">
+    <form method="dialog" style="margin:0;">
+      <button type="submit" class="btn btn-secondary" value="cancel" autofocus>Cancelar</button>
+    </form>
+    <button type="button" class="btn btn-danger" id="btnConfirmarAnularOcv" onclick="confirmarAnularOcv()">Anular OCV</button>
+  </div>
+</dialog>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1612,6 +1860,8 @@ var CONFIG = {
   padronTranspId: "a5e2cb66-6e75-4b06-a750-26e885af12d4",
   asignacionesListName: "Asignaciones_Camiones",
   asignacionesListId: null,
+  ocvListName: "Ordenes_Carga_Virtual",
+  ocvListId: null,
   redirectUri: "https://jochidemi.github.io/adblick-logistica/"
 };
 
@@ -1623,6 +1873,8 @@ var CAMPOS_RESPONSABLE = {};
 var PADRON_OPERADORES = [];
 var PADRON_TRANSP = [];
 var ASIGNACIONES_CACHE = [];
+var OCV_CACHE = [];
+var OCV_SELECTED_IDS = { operador: {}, logistica: {} };
 var PEDIDOS_RAW_CACHE = [];
 var SP_COLS = {
   dbLote: null,
@@ -1630,7 +1882,9 @@ var SP_COLS = {
   pedidosLote: null,
   pedidosChecked: false,
   asigColMap: {},
-  asigChecked: false
+  asigChecked: false,
+  ocvColMap: {},
+  ocvChecked: false
 };
 
 function escHtml(s) {
@@ -1847,7 +2101,9 @@ function switchSubTab(viewName, subTabName) {
 
   if (subTabName === "mispedidos") cargarMisPedidos();
   if (subTabName === "op-asignaciones") cargarAsignacionesUI();
+  if (subTabName === "op-ocv") cargarOcvsUI(false);
   if (subTabName === "log-asignaciones") cargarAsignacionesUI();
+  if (subTabName === "log-ocv") cargarOcvsUI(false);
   if (subTabName === "albor") initAlborModule();
   if (subTabName === "metricas") cargarMetricas();
   if (subTabName === "logistica") {
@@ -1899,6 +2155,7 @@ function cambiarOperadorVista(val) {
   var subName = activeSub ? activeSub.getAttribute("data-subtab") : "nuevo";
   if (subName === "mispedidos") cargarMisPedidos();
   if (subName === "op-asignaciones") renderOperadorAsignaciones();
+  if (subName === "op-ocv") renderOcvHistorial("operador");
 }
 
 // ── FECHAS ──
@@ -2101,7 +2358,8 @@ async function showApp() {
   await Promise.all([
     loadMasterData(),
     ensurePedidosLoteCol(),
-    ensureAsignacionesList(true)
+    ensureAsignacionesList(true),
+    ensureOcvList(true)
   ]);
 
   var startView = (currentUserRol === "logistica") ? "logistica" : "operador";
@@ -3583,6 +3841,13 @@ function renderPadronStatus() {
             "<span>&#9432; La lista <strong>" + escHtml(CONFIG.asignacionesListName) + "</strong> aún no está creada en SharePoint: las asignaciones se guardan automáticamente en SharePoint dentro de la lista de Pedidos (<code>ASIG::</code>) y migrarán solas apenas crees la lista <code>Asignaciones_Camiones</code> en el sitio.</span>" +
             "<button class='btn btn-primary' style='font-size:11px;padding:4px 10px;' onclick='inicializarListaAsignacionesManual()'>Reintentar conexión</button></div>";
   }
+  if (CONFIG.ocvListId) {
+    html += "<div style='font-size:11.5px;color:#1e7e34;margin-top:6px;'>&#10003; Lista de SharePoint <strong>" + escHtml(CONFIG.ocvListName) + "</strong> conectada para OCV (ID: <code>" + escHtml(CONFIG.ocvListId) + "</code>).</div>";
+  } else {
+    html += "<div style='font-size:11.5px;color:#8a6d00;margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;'>" +
+            "<span>&#9432; La lista <strong>" + escHtml(CONFIG.ocvListName) + "</strong> aún no está conectada en SharePoint. Un usuario con permisos de edición de sitio puede crearla automáticamente con un clic.</span>" +
+            "<button class='btn btn-primary' style='font-size:11px;padding:4px 10px;' onclick='inicializarListaOcvManual()'>Crear / Conectar lista OCV</button></div>";
+  }
   html += "</div>";
 
   // Table preview of current data
@@ -4038,10 +4303,14 @@ async function cargarAsignacionesUI(showToastFeedback) {
     });
 
     if (esAdminOSuper()) poblarSelectOperadorVista();
+    await cargarOcvsCacheSilencioso();
     poblarFiltrosAsignaciones();
+    poblarFiltrosOcv();
     renderOperadorAsignaciones();
     renderPedidosParaAsignar();
     renderLogisticaAsignaciones();
+    renderOcvHistorial("operador");
+    renderOcvHistorial("logistica");
     renderAsigKpis();
     if (showToastFeedback) showToast("Asignaciones actualizadas", "success");
   } catch (e) {
@@ -4163,7 +4432,23 @@ function getAsignacionesFiltradasLogistica() {
 }
 
 function buildAsignacionesTableHtml(rows, isLogistica) {
+  var modo = isLogistica ? "logistica" : "operador";
+  var selMap = OCV_SELECTED_IDS[modo] || {};
+  var ocvByAsig = buildAsigOcvVigenteMap();
+  var pendingIds = [];
+  rows.forEach(function(a) {
+    var aid = String(a.spId || "");
+    if (aid && !ocvByAsig[aid]) pendingIds.push(aid);
+  });
+  var allPendingSelected = pendingIds.length > 0 && pendingIds.every(function(id) { return !!selMap[id]; });
+  var pendingIdsAttr = escHtml(pendingIds.join(","));
+
   var html = "<div class=\"table-wrapper\"><table class=\"pedidos-table\"><thead><tr>";
+  html += "<th style=\"width:32px;text-align:center;padding:8px 6px;\">" +
+          "<input type=\"checkbox\" class=\"ocv-chk\" aria-label=\"Seleccionar asignaciones sin OCV\"" +
+          (pendingIds.length === 0 ? " disabled title=\"Todas ya tienen OCV vigente\"" : (allPendingSelected ? " checked" : "") + " title=\"Seleccionar / deseleccionar pendientes de OCV\"") +
+          " onchange=\"toggleOcvSelGroup('" + modo + "','" + pendingIdsAttr + "',this.checked)\">" +
+          "</th>";
   html += "<th style=\"text-align:left;\">Fecha</th>";
   html += "<th style=\"text-align:left;\">Campo / Zona</th>";
   html += "<th style=\"text-align:left;\">Cultivo / Lote</th>";
@@ -4177,10 +4462,14 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
   html += "<th>Tara</th>";
   if (isLogistica) html += "<th>Pedido por</th>";
   html += "<th style=\"text-align:left;\">Comentarios</th>";
+  html += "<th>OCV</th>";
   if (isLogistica) html += "<th>Acciones</th>";
   html += "</tr></thead><tbody>";
 
   rows.forEach(function(a) {
+    var aid = String(a.spId || "");
+    var ocvVig = aid ? ocvByAsig[aid] : null;
+    var isSel = !!(aid && !ocvVig && selMap[aid]);
     var fechaFmt = a.fecha ? fmtDateExcel(a.fecha) : "-";
     var campoZona = escHtml(a.campo || "Sin campo") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "");
     var cultLote = (a.cultivo ? "<span class=\"badge\">" + escHtml(a.cultivo) + "</span>" : "-") +
@@ -4188,9 +4477,14 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
     var horLoc = [a.horario, a.locacion].filter(Boolean).map(escHtml).join(" · ") || "-";
 
     html += "<tr>";
-    html += "<td style=\"white-space:nowrap;\">" + escHtml(fechaFmt) + "</td>";
-    html += "<td>" + campoZona + "</td>";
-    html += "<td>" + cultLote + "</td>";
+    html += "<td style=\"width:32px;text-align:center;padding:8px 6px;\">" +
+            "<input type=\"checkbox\" class=\"ocv-chk\" aria-label=\"Seleccionar asignación\"" +
+            (ocvVig ? (" disabled title=\"Ya incluida en " + escHtml(ocvVig.numero) + ". Anulá esa OCV para re-emitir.\"") : (isSel ? " checked" : "")) +
+            " onchange=\"toggleOcvSelRow('" + modo + "','" + escHtml(aid) + "',this.checked)\">" +
+            "</td>";
+    html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fechaFmt) + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + campoZona + "</td>";
+    html += "<td style=\"text-align:left;\">" + cultLote + "</td>";
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.transportista || "-") + "</td>";
     html += "<td>" + (a.cuit ? "<span class=\"mono-tag\">" + escHtml(a.cuit) + "</span>" : "-") + "</td>";
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.chofer || "-") + "</td>";
@@ -4201,6 +4495,15 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
     html += "<td>" + escHtml(a.tara || "-") + "</td>";
     if (isLogistica) html += "<td style=\"font-size:11.5px;color:#555;\">" + escHtml(a.usuarioPedido || "-") + "</td>";
     html += "<td style=\"text-align:left;font-size:11.5px;color:#555;max-width:200px;\">" + escHtml(a.comentarios || "-") + "</td>";
+    if (ocvVig) {
+      html += "<td style=\"white-space:nowrap;\">" +
+              "<button type=\"button\" class=\"ocv-badge-btn\" title=\"Descargar PDF de " + escHtml(ocvVig.numero) + "\" onclick=\"descargarOcvPdfById('" + escHtml(ocvVig.spId) + "')\">📋 " + escHtml(ocvVig.numero) + "</button>" +
+              "</td>";
+    } else {
+      html += "<td style=\"white-space:nowrap;\">" +
+              "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:3px 8px;font-size:10.5px;\" title=\"Emitir OCV individual para este camión\" onclick=\"abrirModalEmitirOcv('" + modo + "',['" + escHtml(aid) + "'])\">+ OCV</button>" +
+              "</td>";
+    }
     if (isLogistica) {
       html += "<td style=\"white-space:nowrap;\">" +
               "<button class=\"btn btn-edit\" style=\"padding:4px 9px;font-size:11px;margin-right:4px;\" onclick=\"abrirEdicionAsignacion('" + escHtml(a.spId) + "')\">Editar</button>" +
@@ -4219,11 +4522,13 @@ function renderOperadorAsignaciones() {
   var container = document.getElementById("opAsignacionesContainer");
   if (!container) return;
   var list = getAsignacionesFiltradasOperador();
+  updateOcvSelBar("operador");
   if (list.length === 0) {
     container.innerHTML = "<div class=\"empty-state\">No hay camiones asignados a tus pedidos con los filtros seleccionados.</div>";
     return;
   }
 
+  var ocvByAsig = buildAsigOcvVigenteMap();
   var groupMode = (document.getElementById("opAsigGroup") || {}).value || "campo";
   if (groupMode === "none") {
     container.innerHTML = "<div class=\"card\" style=\"padding:0;overflow:hidden;\">" + buildAsignacionesTableHtml(list, false) + "</div>";
@@ -4260,10 +4565,16 @@ function renderOperadorAsignaciones() {
   var html = "";
   sortedKeys.forEach(function(k) {
     var g = groups[k];
+    var pendingIds = g.rows.filter(function(a) { return a.spId && !ocvByAsig[String(a.spId)]; }).map(function(a) { return String(a.spId); });
     html += "<div class=\"group-block\">";
     html += "<div class=\"group-header\">";
     html += "<div class=\"group-title\">🌾 " + escHtml(g.title) + (g.sub ? " <span class=\"group-sub\">&middot; " + escHtml(g.sub) + "</span>" : "") + "</div>";
+    html += "<div class=\"ocv-header-actions\">";
     html += "<span class=\"badge\">" + g.rows.length + " " + (g.rows.length === 1 ? "camión asignado" : "camiones asignados") + "</span>";
+    if (pendingIds.length > 0) {
+      html += "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.stopPropagation();abrirModalEmitirOcv('operador'," + escHtml(JSON.stringify(pendingIds)) + ")\">📋 Emitir OCV (" + pendingIds.length + ")</button>";
+    }
+    html += "</div>";
     html += "</div>";
     html += buildAsignacionesTableHtml(g.rows, false);
     html += "</div>";
@@ -4280,12 +4591,14 @@ function renderLogisticaAsignaciones() {
 
   var list = getAsignacionesFiltradasLogistica();
   if (badgeCount) badgeCount.textContent = list.length;
+  updateOcvSelBar("logistica");
 
   if (list.length === 0) {
     container.innerHTML = "<div class=\"empty-state\">No hay asignaciones registradas con los filtros aplicados.</div>";
     return;
   }
 
+  var ocvByAsig = buildAsigOcvVigenteMap();
   var groupMode = (document.getElementById("logAsigGroup") || {}).value || "transp_campo";
   if (groupMode === "none") {
     container.innerHTML = buildAsignacionesTableHtml(list, true);
@@ -4298,10 +4611,11 @@ function renderLogisticaAsignaciones() {
     list.forEach(function(a) {
       var tKey = a.transportista || "Sin transportista especificado";
       if (!transpMap[tKey]) {
-        transpMap[tKey] = { transportista: tKey, cuit: a.cuit || "", total: 0, camposMap: {} };
+        transpMap[tKey] = { transportista: tKey, cuit: a.cuit || "", total: 0, allRows: [], camposMap: {} };
       }
       if (!transpMap[tKey].cuit && a.cuit) transpMap[tKey].cuit = a.cuit;
       transpMap[tKey].total++;
+      transpMap[tKey].allRows.push(a);
 
       var cLabel = (a.campo || "Sin campo") + (a.zona ? (" — Zona " + a.zona) : "");
       if (!transpMap[tKey].camposMap[cLabel]) {
@@ -4319,21 +4633,33 @@ function renderLogisticaAsignaciones() {
     var html = "";
     tKeys.forEach(function(tk) {
       var tg = transpMap[tk];
+      var tPendingIds = tg.allRows.filter(function(a) { return a.spId && !ocvByAsig[String(a.spId)]; }).map(function(a) { return String(a.spId); });
       html += "<div class=\"group-block\">";
       html += "<div class=\"group-header primary-group\">";
       html += "<div class=\"group-title\">🚛 " + escHtml(tg.transportista) +
               (tg.cuit ? " <span class=\"group-sub\" style=\"font-family:Consolas,monospace;\">(CUIT: " + escHtml(tg.cuit) + ")</span>" : "") +
               "</div>";
+      html += "<div class=\"ocv-header-actions\">";
       html += "<span class=\"badge\">" + tg.total + " " + (tg.total === 1 ? "camión" : "camiones") + "</span>";
+      if (tPendingIds.length > 0) {
+        html += "<button type=\"button\" class=\"btn btn-primary\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.stopPropagation();abrirModalEmitirOcv('logistica'," + escHtml(JSON.stringify(tPendingIds)) + ")\">📋 Emitir OCV (" + tPendingIds.length + ")</button>";
+      }
+      html += "</div>";
       html += "</div>";
 
       var cKeys = Object.keys(tg.camposMap).sort(function(a, b) { return a.localeCompare(b, "es"); });
       cKeys.forEach(function(ck) {
         var cRows = tg.camposMap[ck];
+        var cPendingIds = cRows.filter(function(a) { return a.spId && !ocvByAsig[String(a.spId)]; }).map(function(a) { return String(a.spId); });
         html += "<div class=\"subgroup-block\">";
         html += "<div class=\"subgroup-header\">";
         html += "<span>🌾 " + escHtml(ck) + "</span>";
+        html += "<div class=\"ocv-header-actions\">";
         html += "<span>" + cRows.length + " " + (cRows.length === 1 ? "asignación" : "asignaciones") + "</span>";
+        if (cPendingIds.length > 0) {
+          html += "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:3px 9px;font-size:10.5px;\" onclick=\"event.stopPropagation();abrirModalEmitirOcv('logistica'," + escHtml(JSON.stringify(cPendingIds)) + ")\">📋 OCV campo (" + cPendingIds.length + ")</button>";
+        }
+        html += "</div>";
         html += "</div>";
         html += buildAsignacionesTableHtml(cRows, true);
         html += "</div>";
@@ -4364,10 +4690,16 @@ function renderLogisticaAsignaciones() {
   var htmlSingle = "";
   sKeys.forEach(function(sk) {
     var sg = singleGroups[sk];
+    var sPendingIds = sg.rows.filter(function(a) { return a.spId && !ocvByAsig[String(a.spId)]; }).map(function(a) { return String(a.spId); });
     htmlSingle += "<div class=\"group-block\">";
     htmlSingle += "<div class=\"group-header\">";
     htmlSingle += "<div class=\"group-title\">" + escHtml(sg.label) + "</div>";
+    htmlSingle += "<div class=\"ocv-header-actions\">";
     htmlSingle += "<span class=\"badge\">" + sg.rows.length + " " + (sg.rows.length === 1 ? "camión" : "camiones") + "</span>";
+    if (sPendingIds.length > 0) {
+      htmlSingle += "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.stopPropagation();abrirModalEmitirOcv('logistica'," + escHtml(JSON.stringify(sPendingIds)) + ")\">📋 Emitir OCV (" + sPendingIds.length + ")</button>";
+    }
+    htmlSingle += "</div>";
     htmlSingle += "</div>";
     htmlSingle += buildAsignacionesTableHtml(sg.rows, true);
     htmlSingle += "</div>";
@@ -4940,6 +5272,1299 @@ async function exportarAsignacionesPDF(modo) {
     showToast("PDF descargado (" + list.length + " asignaciones)", "success");
   } else {
     window.print();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MÓDULO OCV — ORDEN DE CARGA VIRTUAL (SharePoint + PDF + WhatsApp)
+   ═══════════════════════════════════════════════════════════════ */
+var OCV_DESIRED_COLS = [
+  { name: "NumeroOCV", multiline: false },
+  { name: "NumeroSecuencial", multiline: false },
+  { name: "Estado", multiline: false },
+  { name: "FechaEmision", multiline: false },
+  { name: "EmitidoPor", multiline: false },
+  { name: "Origen", multiline: false },
+  { name: "Campos", multiline: true },
+  { name: "Zonas", multiline: true },
+  { name: "Operadores", multiline: true },
+  { name: "CantidadCamiones", multiline: false },
+  { name: "AsignacionesIds", multiline: true },
+  { name: "MotivoAnulacion", multiline: true },
+  { name: "AnuladoPor", multiline: false },
+  { name: "FechaAnulacion", multiline: false },
+  { name: "DatosJSON", multiline: true }
+];
+
+var _ocvEmitirState = { modo: "logistica", items: [], emittedOcv: null };
+var _ocvAnularTargetId = null;
+var _ocvLogoDataUrl = null;
+var _ocvLogoTried = false;
+
+function formatOcvNumber(seq) {
+  var n = Math.max(1, parseInt(seq, 10) || 1);
+  var s = String(n);
+  while (s.length < 4) s = "0" + s;
+  return "OCV-" + s;
+}
+
+function extractOcvSeq(numeroStr, seqField) {
+  var nField = parseInt(seqField, 10);
+  if (!isNaN(nField) && nField > 0) return nField;
+  var m = String(numeroStr || "").match(/OCV-(\d+)/i);
+  return m ? (parseInt(m[1], 10) || 0) : 0;
+}
+
+function getNextOcvSeq(ocvList) {
+  var maxSeq = 0;
+  (ocvList || []).forEach(function(o) {
+    var s = extractOcvSeq(o.numero, o.numeroSecuencial);
+    if (s > maxSeq) maxSeq = s;
+  });
+  return maxSeq + 1;
+}
+
+function fmtDateTimeAr(isoOrStr) {
+  if (!isoOrStr) return "-";
+  var d = new Date(isoOrStr);
+  if (isNaN(d.getTime())) return String(isoOrStr);
+  var dd = ("0" + d.getDate()).slice(-2);
+  var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+  var yyyy = d.getFullYear();
+  var hh = ("0" + d.getHours()).slice(-2);
+  var mi = ("0" + d.getMinutes()).slice(-2);
+  return dd + "/" + mm + "/" + yyyy + " " + hh + ":" + mi;
+}
+
+function cloneAsignacionSnapshot(a) {
+  return {
+    spId: String(a.spId || ""),
+    pedidoId: String(a.pedidoId || ""),
+    fecha: String(a.fecha || ""),
+    campo: String(a.campo || ""),
+    zona: String(a.zona || ""),
+    cultivo: String(a.cultivo || ""),
+    lote: String(a.lote || ""),
+    usuarioPedido: String(a.usuarioPedido || ""),
+    transportista: String(a.transportista || ""),
+    cuit: String(a.cuit || ""),
+    chofer: String(a.chofer || ""),
+    cuitChofer: String(a.cuitChofer || ""),
+    patente: String(a.patente || ""),
+    acoplado: String(a.acoplado || ""),
+    horario: String(a.horario || ""),
+    locacion: String(a.locacion || ""),
+    tara: String(a.tara || ""),
+    comentarios: String(a.comentarios || "")
+  };
+}
+
+function uniqNonEmpty(arr) {
+  var seen = {};
+  var out = [];
+  (arr || []).forEach(function(v) {
+    var s = String(v || "").trim();
+    if (!s) return;
+    var k = normStr(s);
+    if (!seen[k]) {
+      seen[k] = true;
+      out.push(s);
+    }
+  });
+  return out;
+}
+
+async function ensureOcvList(autoCreate) {
+  if (CONFIG.ocvListId && SP_COLS.ocvChecked) {
+    return CONFIG.ocvListId;
+  }
+  try {
+    var r = await fetch(
+      "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists?$select=id,name,displayName&$top=200",
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (r.ok) {
+      var data = await r.json();
+      var lists = data.value || [];
+      var targetNames = ["ordenes_carga_virtual", "ordenescargavirtual", "ordenes carga virtual", "ocv", "lista_ocv"];
+      for (var i = 0; i < lists.length; i++) {
+        var dn = (lists[i].displayName || "").toLowerCase().trim();
+        var nm = (lists[i].name || "").toLowerCase().trim();
+        if (targetNames.indexOf(dn) !== -1 || targetNames.indexOf(nm) !== -1) {
+          CONFIG.ocvListId = lists[i].id;
+          break;
+        }
+      }
+    }
+
+    if (!CONFIG.ocvListId && autoCreate) {
+      var createRes = await fetch(
+        "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            displayName: CONFIG.ocvListName,
+            list: { template: "genericList" }
+          })
+        }
+      );
+      if (createRes.ok) {
+        var createdList = await createRes.json();
+        CONFIG.ocvListId = createdList.id;
+        console.log("Lista SharePoint OCV creada automáticamente:", CONFIG.ocvListName, CONFIG.ocvListId);
+      } else {
+        console.warn("No se pudo crear automáticamente la lista " + CONFIG.ocvListName + " (HTTP " + createRes.status + ").");
+      }
+    }
+
+    if (CONFIG.ocvListId) {
+      await ensureOcvColumns(CONFIG.ocvListId, autoCreate);
+    }
+  } catch (e) {
+    console.warn("Error verificando lista Ordenes_Carga_Virtual:", e);
+  }
+  return CONFIG.ocvListId;
+}
+
+async function ensureOcvColumns(listId, createMissing) {
+  try {
+    var r = await fetch(
+      "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/columns",
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (!r.ok) return;
+    var data = await r.json();
+    var cols = data.value || [];
+    var colMap = {};
+    cols.forEach(function(c) {
+      if (c.readOnly && (c.name || "").toLowerCase() !== "title") return;
+      var dn = normStr(c.displayName || "").replace(/\s+/g, "");
+      var nm = normStr(c.name || "").replace(/\s+/g, "");
+      if (dn) colMap[dn] = c.name;
+      if (nm) colMap[nm] = c.name;
+    });
+
+    if (createMissing) {
+      for (var i = 0; i < OCV_DESIRED_COLS.length; i++) {
+        var desired = OCV_DESIRED_COLS[i];
+        var key = normStr(desired.name).replace(/\s+/g, "");
+        if (!colMap[key]) {
+          try {
+            var cr = await fetch(
+              "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/columns",
+              {
+                method: "POST",
+                headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: desired.name,
+                  text: desired.multiline ? { allowMultipleLines: true } : {}
+                })
+              }
+            );
+            if (cr.ok) {
+              var newCol = await cr.json();
+              colMap[key] = newCol.name || desired.name;
+            }
+          } catch (eCol) {}
+        }
+      }
+    }
+
+    SP_COLS.ocvColMap = colMap;
+    SP_COLS.ocvChecked = true;
+  } catch (e) {
+    console.warn("Error leyendo columnas de Ordenes_Carga_Virtual:", e);
+  }
+}
+
+async function inicializarListaOcvManual() {
+  showToast("Verificando lista OCV en SharePoint...", "success");
+  SP_COLS.ocvChecked = false;
+  var id = await ensureOcvList(true);
+  renderPadronStatus();
+  if (id) {
+    showToast("Lista " + CONFIG.ocvListName + " conectada en SharePoint", "success");
+    cargarOcvsUI(false);
+  } else {
+    showToast("No se pudo crear automáticamente. Creá la lista 'Ordenes_Carga_Virtual' en SharePoint y reintentá.", "error");
+  }
+}
+
+function parseOcvSpItem(spItem) {
+  var f = (spItem && spItem.fields) || {};
+  var jsonData = {};
+  var rawJson = f.DatosJSON || f.datosjson || "";
+  if (rawJson) {
+    try { jsonData = JSON.parse(rawJson); } catch (e) { jsonData = {}; }
+  }
+  function pick(colName, jsonKey) {
+    var key = normStr(colName).replace(/\s+/g, "");
+    var realCol = (SP_COLS.ocvColMap && SP_COLS.ocvColMap[key]) || colName;
+    if (f[realCol] !== undefined && f[realCol] !== null && String(f[realCol]).trim() !== "") {
+      return String(f[realCol]).trim();
+    }
+    if (f[colName] !== undefined && f[colName] !== null && String(f[colName]).trim() !== "") {
+      return String(f[colName]).trim();
+    }
+    if (jsonData[jsonKey] !== undefined && jsonData[jsonKey] !== null) {
+      return String(jsonData[jsonKey]).trim();
+    }
+    return "";
+  }
+
+  var numero = pick("NumeroOCV", "numero") || String(f.Title || "").trim();
+  var seq = extractOcvSeq(numero, pick("NumeroSecuencial", "numeroSecuencial"));
+  var estadoRaw = pick("Estado", "estado") || "Vigente";
+  var estado = normStr(estadoRaw) === "anulada" ? "Anulada" : "Vigente";
+  var asignaciones = Array.isArray(jsonData.asignaciones) ? jsonData.asignaciones : [];
+  var asigIds = [];
+  if (Array.isArray(jsonData.asignacionesIds) && jsonData.asignacionesIds.length) {
+    asigIds = jsonData.asignacionesIds.map(String);
+  } else {
+    var rawIds = pick("AsignacionesIds", "asignacionesIds");
+    if (rawIds) {
+      try {
+        var parsed = JSON.parse(rawIds);
+        if (Array.isArray(parsed)) asigIds = parsed.map(String);
+      } catch (e2) {
+        asigIds = rawIds.split(",").map(function(x) { return x.trim(); }).filter(Boolean);
+      }
+    }
+    if (!asigIds.length && asignaciones.length) {
+      asigIds = asignaciones.map(function(a) { return String(a.spId || ""); }).filter(Boolean);
+    }
+  }
+
+  var camposArr = uniqNonEmpty(asignaciones.map(function(a) { return a.campo; }));
+  var zonasArr = uniqNonEmpty(asignaciones.map(function(a) { return a.zona; }));
+  var opsArr = uniqNonEmpty(asignaciones.map(function(a) { return a.usuarioPedido; }));
+
+  return {
+    spId: String(spItem.id || ""),
+    numero: numero || formatOcvNumber(seq || 1),
+    numeroSecuencial: seq,
+    estado: estado,
+    fechaEmision: pick("FechaEmision", "fechaEmision") || spItem.createdDateTime || "",
+    emitidoPor: pick("EmitidoPor", "emitidoPor") || "",
+    origen: pick("Origen", "origen") || "",
+    campos: pick("Campos", "campos") || camposArr.join(", "),
+    zonas: pick("Zonas", "zonas") || zonasArr.join(", "),
+    operadores: pick("Operadores", "operadores") || opsArr.join(", "),
+    cantidadCamiones: parseInt(pick("CantidadCamiones", "cantidadCamiones"), 10) || asignaciones.length || 0,
+    asignacionesIds: asigIds,
+    asignaciones: asignaciones,
+    motivoAnulacion: pick("MotivoAnulacion", "motivoAnulacion") || "",
+    anuladoPor: pick("AnuladoPor", "anuladoPor") || "",
+    fechaAnulacion: pick("FechaAnulacion", "fechaAnulacion") || ""
+  };
+}
+
+function buildOcvSpFields(ocvObj) {
+  var jsonStr = JSON.stringify({
+    numero: ocvObj.numero,
+    numeroSecuencial: ocvObj.numeroSecuencial,
+    estado: ocvObj.estado,
+    fechaEmision: ocvObj.fechaEmision,
+    emitidoPor: ocvObj.emitidoPor,
+    origen: ocvObj.origen,
+    campos: ocvObj.campos,
+    zonas: ocvObj.zonas,
+    operadores: ocvObj.operadores,
+    cantidadCamiones: ocvObj.cantidadCamiones,
+    asignacionesIds: ocvObj.asignacionesIds,
+    motivoAnulacion: ocvObj.motivoAnulacion || "",
+    anuladoPor: ocvObj.anuladoPor || "",
+    fechaAnulacion: ocvObj.fechaAnulacion || "",
+    asignaciones: ocvObj.asignaciones || []
+  });
+
+  var fields = { Title: ocvObj.numero };
+  var colMap = SP_COLS.ocvColMap || {};
+  function put(colName, val) {
+    var key = normStr(colName).replace(/\s+/g, "");
+    var realCol = colMap[key];
+    if (realCol) fields[realCol] = val == null ? "" : String(val);
+  }
+  put("NumeroOCV", ocvObj.numero);
+  put("NumeroSecuencial", String(ocvObj.numeroSecuencial || ""));
+  put("Estado", ocvObj.estado || "Vigente");
+  put("FechaEmision", ocvObj.fechaEmision || "");
+  put("EmitidoPor", ocvObj.emitidoPor || "");
+  put("Origen", ocvObj.origen || "");
+  put("Campos", ocvObj.campos || "");
+  put("Zonas", ocvObj.zonas || "");
+  put("Operadores", ocvObj.operadores || "");
+  put("CantidadCamiones", String(ocvObj.cantidadCamiones || 0));
+  put("AsignacionesIds", JSON.stringify(ocvObj.asignacionesIds || []));
+  put("MotivoAnulacion", ocvObj.motivoAnulacion || "");
+  put("AnuladoPor", ocvObj.anuladoPor || "");
+  put("FechaAnulacion", ocvObj.fechaAnulacion || "");
+  put("DatosJSON", jsonStr);
+  return fields;
+}
+
+async function spWriteOcvWithRetry(listId, itemId, ocvObj) {
+  var fields = buildOcvSpFields(ocvObj);
+  var url = "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/items" + (itemId ? ("/" + itemId + "/fields") : "");
+  var method = itemId ? "PATCH" : "POST";
+
+  for (var attempt = 0; attempt < 15; attempt++) {
+    var bodyObj = itemId ? fields : { fields: fields };
+    var res = await fetch(url, {
+      method: method,
+      headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj)
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+    var errText = await res.text();
+    var m = errText.match(/Field '([^']+)' is not recognized/i);
+    if (m && m[1] && fields.hasOwnProperty(m[1])) {
+      delete fields[m[1]];
+      continue;
+    }
+    throw new Error("SharePoint OCV HTTP " + res.status + ": " + errText.slice(0, 220));
+  }
+  throw new Error("No se pudo guardar la OCV en SharePoint tras varios intentos.");
+}
+
+async function cargarOcvsCacheSilencioso() {
+  try {
+    var listId = await ensureOcvList(false);
+    if (!listId) {
+      OCV_CACHE = [];
+      return;
+    }
+    var items = await spGetListItems(listId, 999);
+    OCV_CACHE = items.map(parseOcvSpItem).sort(function(a, b) {
+      if ((b.numeroSecuencial || 0) !== (a.numeroSecuencial || 0)) {
+        return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
+      }
+      return String(b.fechaEmision || "").localeCompare(String(a.fechaEmision || ""));
+    });
+  } catch (e) {
+    console.warn("No se pudieron cargar OCVs:", e);
+  }
+}
+
+async function cargarOcvsUI(showToastFeedback) {
+  try {
+    var listId = await ensureOcvList(true);
+    if (!PEDIDOS_RAW_CACHE.length) {
+      var allPed = await spGetListItems(CONFIG.sharepointListId, 999).catch(function() { return []; });
+      PEDIDOS_RAW_CACHE = allPed.filter(function(i) { return !isAsignacionFallbackItem(i); });
+    }
+    if (listId) {
+      var items = await spGetListItems(listId, 999);
+      OCV_CACHE = items.map(parseOcvSpItem).sort(function(a, b) {
+        if ((b.numeroSecuencial || 0) !== (a.numeroSecuencial || 0)) {
+          return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
+        }
+        return String(b.fechaEmision || "").localeCompare(String(a.fechaEmision || ""));
+      });
+    } else {
+      OCV_CACHE = [];
+    }
+    poblarFiltrosOcv();
+    renderOcvHistorial("operador");
+    renderOcvHistorial("logistica");
+    renderOperadorAsignaciones();
+    renderLogisticaAsignaciones();
+    if (showToastFeedback) showToast("Historial de OCV actualizado", "success");
+  } catch (e) {
+    console.error("Error cargando OCVs:", e);
+    showToast("Error cargando OCVs: " + e.message, "error");
+  }
+}
+
+function buildAsigOcvVigenteMap() {
+  var map = {};
+  (OCV_CACHE || []).forEach(function(o) {
+    if (o.estado !== "Vigente") return;
+    (o.asignacionesIds || []).forEach(function(id) {
+      var k = String(id || "");
+      if (k && !map[k]) map[k] = o;
+    });
+  });
+  return map;
+}
+
+function getOperadorScopeSets(targetOp) {
+  var misPedidosIds = {};
+  var misCampos = {};
+  (PEDIDOS_RAW_CACHE || []).forEach(function(item) {
+    var f = item.fields || {};
+    if (matchOperadorName(f.Usuario, targetOp)) {
+      misPedidosIds[String(item.id)] = true;
+      if (f.Title) misPedidosIds[String(f.Title)] = true;
+      if (f.Campo) misCampos[normStr(f.Campo)] = true;
+    }
+  });
+  Object.keys(CAMPOS_RESPONSABLE || {}).forEach(function(c) {
+    if (matchOperadorName(CAMPOS_RESPONSABLE[c], targetOp)) {
+      misCampos[normStr(c)] = true;
+    }
+  });
+  return { misPedidosIds: misPedidosIds, misCampos: misCampos };
+}
+
+function ocvPerteneceAOperador(ocv, targetOp, scopeSets) {
+  if (targetOp === "__ALL__") return true;
+  if (ocv.origen === "Operador" && ocv.emitidoPor && matchOperadorName(ocv.emitidoPor, targetOp)) return true;
+  var scope = scopeSets || getOperadorScopeSets(targetOp);
+  var asigs = ocv.asignaciones || [];
+  for (var i = 0; i < asigs.length; i++) {
+    var a = asigs[i];
+    if (a.pedidoId && scope.misPedidosIds[String(a.pedidoId)]) return true;
+    if (a.usuarioPedido && matchOperadorName(a.usuarioPedido, targetOp)) return true;
+    if (a.campo && scope.misCampos[normStr(a.campo)]) return true;
+  }
+  if (ocv.operadores) {
+    var ops = ocv.operadores.split(",");
+    for (var j = 0; j < ops.length; j++) {
+      if (matchOperadorName(ops[j].trim(), targetOp)) return true;
+    }
+  }
+  if (ocv.campos) {
+    var cms = ocv.campos.split(",");
+    for (var k = 0; k < cms.length; k++) {
+      if (scope.misCampos[normStr(cms[k].trim())]) return true;
+    }
+  }
+  return false;
+}
+
+function puedeAnularOcv(ocv) {
+  if (!ocv || ocv.estado !== "Vigente") return false;
+  if (esAdminOSuper() || currentUserRol === "logistica") return true;
+  return ocvPerteneceAOperador(ocv, currentUser);
+}
+
+// ── SELECCIÓN DE ASIGNACIONES PARA OCV ──
+function toggleOcvSelRow(modo, spId, checked) {
+  if (!OCV_SELECTED_IDS[modo]) OCV_SELECTED_IDS[modo] = {};
+  if (checked) OCV_SELECTED_IDS[modo][spId] = true;
+  else delete OCV_SELECTED_IDS[modo][spId];
+  updateOcvSelBar(modo);
+}
+
+function toggleOcvSelGroup(modo, idsCsv, checked) {
+  if (!OCV_SELECTED_IDS[modo]) OCV_SELECTED_IDS[modo] = {};
+  var ids = String(idsCsv || "").split(",").map(function(x) { return x.trim(); }).filter(Boolean);
+  ids.forEach(function(id) {
+    if (checked) OCV_SELECTED_IDS[modo][id] = true;
+    else delete OCV_SELECTED_IDS[modo][id];
+  });
+  if (modo === "operador") renderOperadorAsignaciones();
+  else renderLogisticaAsignaciones();
+}
+
+function limpiarSeleccionOcv(modo) {
+  OCV_SELECTED_IDS[modo] = {};
+  if (modo === "operador") renderOperadorAsignaciones();
+  else renderLogisticaAsignaciones();
+}
+
+function getSelectedPendingIds(modo) {
+  var selMap = OCV_SELECTED_IDS[modo] || {};
+  var ocvByAsig = buildAsigOcvVigenteMap();
+  var visible = modo === "operador" ? getAsignacionesFiltradasOperador() : getAsignacionesFiltradasLogistica();
+  var visibleIds = {};
+  visible.forEach(function(a) { if (a.spId) visibleIds[String(a.spId)] = true; });
+  return Object.keys(selMap).filter(function(id) {
+    return selMap[id] && visibleIds[id] && !ocvByAsig[id];
+  });
+}
+
+function updateOcvSelBar(modo) {
+  var selIds = getSelectedPendingIds(modo);
+  var barId = modo === "operador" ? "opOcvSelBar" : "logOcvSelBar";
+  var txtId = modo === "operador" ? "opOcvSelText" : "logOcvSelText";
+  var btnId = modo === "operador" ? "btnEmitirOcvOp" : "btnEmitirOcvLog";
+  var bar = document.getElementById(barId);
+  var txt = document.getElementById(txtId);
+  var btn = document.getElementById(btnId);
+  if (bar && txt) {
+    if (selIds.length > 0) {
+      bar.classList.add("visible");
+      txt.textContent = selIds.length + " " + (selIds.length === 1 ? "asignación seleccionada" : "asignaciones seleccionadas") + " para emitir OCV";
+    } else {
+      bar.classList.remove("visible");
+    }
+  }
+  if (btn) {
+    btn.textContent = selIds.length > 0 ? ("📋 Emitir OCV (" + selIds.length + ")") : "📋 Emitir OCV";
+  }
+}
+
+// ── MODALES NATIVOS (<dialog>) OCV ──
+function cerrarDialogOcv(dialogId) {
+  var dlg = document.getElementById(dialogId);
+  if (dlg && dlg.open) dlg.close("cancel");
+}
+
+function initOcvDialogs() {
+  ["dialogEmitirOcv", "dialogAnularOcv"].forEach(function(id) {
+    var dlg = document.getElementById(id);
+    if (!dlg || dlg.dataset.ocvInit) return;
+    dlg.dataset.ocvInit = "1";
+    dlg.addEventListener("close", function() {
+      dlg.returnValue = "";
+    });
+  });
+}
+
+function abrirModalEmitirOcv(modo, explicitIds) {
+  initOcvDialogs();
+  var ocvByAsig = buildAsigOcvVigenteMap();
+  var sourceList = modo === "operador" ? getAsignacionesFiltradasOperador() : getAsignacionesFiltradasLogistica();
+  var byId = {};
+  ASIGNACIONES_CACHE.forEach(function(a) { if (a.spId) byId[String(a.spId)] = a; });
+
+  var targetItems = [];
+  if (Array.isArray(explicitIds) && explicitIds.length > 0) {
+    explicitIds.forEach(function(id) {
+      var sid = String(id || "");
+      if (byId[sid] && !ocvByAsig[sid]) targetItems.push(byId[sid]);
+    });
+  } else {
+    var selIds = getSelectedPendingIds(modo);
+    if (selIds.length > 0) {
+      selIds.forEach(function(sid) {
+        if (byId[sid] && !ocvByAsig[sid]) targetItems.push(byId[sid]);
+      });
+    } else {
+      targetItems = sourceList.filter(function(a) { return a.spId && !ocvByAsig[String(a.spId)]; });
+    }
+  }
+
+  if (targetItems.length === 0) {
+    if (sourceList.length > 0) {
+      showToast("Todas las asignaciones visibles ya tienen una OCV vigente. Consultá la pestaña OCV para re-descargar o anular.", "error");
+    } else {
+      showToast("No hay asignaciones disponibles para emitir una OCV.", "error");
+    }
+    return;
+  }
+
+  _ocvEmitirState = {
+    modo: modo,
+    items: targetItems.slice(),
+    emittedOcv: null
+  };
+
+  renderDialogEmitirOcvPreview();
+  var dlg = document.getElementById("dialogEmitirOcv");
+  if (dlg && typeof dlg.showModal === "function") {
+    dlg.showModal();
+  }
+}
+
+function quitarAsigDePreviewOcv(spId) {
+  _ocvEmitirState.items = (_ocvEmitirState.items || []).filter(function(a) {
+    return String(a.spId) !== String(spId);
+  });
+  if (_ocvEmitirState.items.length === 0) {
+    cerrarDialogOcv("dialogEmitirOcv");
+    showToast("Quitaste todas las asignaciones de la vista previa", "error");
+    return;
+  }
+  renderDialogEmitirOcvPreview();
+}
+
+function renderDialogEmitirOcvPreview() {
+  var items = _ocvEmitirState.items || [];
+  var estNum = formatOcvNumber(getNextOcvSeq(OCV_CACHE));
+  var campos = uniqNonEmpty(items.map(function(a) { return a.campo; }));
+  var zonas = uniqNonEmpty(items.map(function(a) { return a.zona; }));
+  var origenLabel = _ocvEmitirState.modo === "operador" ? "Operador" : "Logística";
+
+  var titleEl = document.getElementById("dialogEmitirOcvTitle");
+  var subEl = document.getElementById("dialogEmitirOcvSub");
+  if (titleEl) titleEl.textContent = "Emitir Orden de Carga Virtual (" + estNum + " aprox.)";
+  if (subEl) subEl.textContent = "Se guardará un registro oficial inmutable en SharePoint (Ordenes_Carga_Virtual) y se descargará el PDF.";
+
+  var html = "<div class=\"ocv-preview-summary\">";
+  html += "<div><div class=\"ops-lbl\">N° estimado</div><div class=\"ops-val\"><span class=\"ocv-num-chip\">" + escHtml(estNum) + "</span></div></div>";
+  html += "<div><div class=\"ops-lbl\">Camiones incluidos</div><div class=\"ops-val\">" + items.length + " " + (items.length === 1 ? "camión" : "camiones") + "</div></div>";
+  html += "<div><div class=\"ops-lbl\">Emitida por</div><div class=\"ops-val\">" + escHtml(currentUser || "-") + " (" + escHtml(origenLabel) + ")</div></div>";
+  html += "<div><div class=\"ops-lbl\">Campo(s)</div><div class=\"ops-val\">" + escHtml(campos.join(", ") || "-") + "</div></div>";
+  if (zonas.length) {
+    html += "<div><div class=\"ops-lbl\">Zona(s)</div><div class=\"ops-val\">" + escHtml(zonas.join(", ")) + "</div></div>";
+  }
+  html += "</div>";
+
+  html += "<div class=\"table-wrapper\" style=\"border:1px solid var(--border);border-radius:8px;\"><table class=\"pedidos-table\"><thead><tr>";
+  html += "<th style=\"text-align:left;\">Fecha</th>";
+  html += "<th style=\"text-align:left;\">Campo</th>";
+  html += "<th style=\"text-align:left;\">Cultivo / Lote</th>";
+  html += "<th style=\"text-align:left;\">Transportista</th>";
+  html += "<th style=\"text-align:left;\">Chofer</th>";
+  html += "<th>Patente / Acoplado</th>";
+  html += "<th>Horario / Loc.</th>";
+  if (items.length > 1) html += "<th>Quitar</th>";
+  html += "</tr></thead><tbody>";
+
+  items.forEach(function(a) {
+    var cultLote = [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-";
+    var patAcop = [a.patente, a.acoplado].filter(Boolean).join(" / ") || "-";
+    var horLoc = [a.horario, a.locacion].filter(Boolean).join(" · ") || "-";
+    html += "<tr>";
+    html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fmtDateExcel(a.fecha) || "-") + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + "</td>";
+    html += "<td style=\"text-align:left;\">" + escHtml(cultLote) + "</td>";
+    html += "<td style=\"text-align:left;\">" + escHtml(a.transportista || "-") + "</td>";
+    html += "<td style=\"text-align:left;\">" + escHtml(a.chofer || "-") + "</td>";
+    html += "<td><span class=\"mono-tag\">" + escHtml(patAcop) + "</span></td>";
+    html += "<td style=\"font-size:11px;\">" + escHtml(horLoc) + "</td>";
+    if (items.length > 1) {
+      html += "<td><button type=\"button\" class=\"btn btn-danger\" style=\"padding:3px 7px;font-size:11px;\" onclick=\"quitarAsigDePreviewOcv('" + escHtml(a.spId) + "')\">✕</button></td>";
+    }
+    html += "</tr>";
+  });
+  html += "</tbody></table></div>";
+
+  var bodyEl = document.getElementById("dialogEmitirOcvBody");
+  var footEl = document.getElementById("dialogEmitirOcvFoot");
+  if (bodyEl) bodyEl.innerHTML = html;
+  if (footEl) {
+    footEl.innerHTML =
+      "<form method=\"dialog\" style=\"margin:0;\"><button type=\"submit\" class=\"btn btn-secondary\" value=\"cancel\">Cancelar</button></form>" +
+      "<button type=\"button\" class=\"btn btn-primary\" id=\"btnConfirmarEmitirOcv\" onclick=\"confirmarEmitirOcv()\">📋 Confirmar y Emitir OCV</button>";
+  }
+}
+
+async function confirmarEmitirOcv() {
+  var items = _ocvEmitirState.items || [];
+  if (!items.length) return;
+  var btn = document.getElementById("btnConfirmarEmitirOcv");
+  if (btn) { btn.disabled = true; btn.textContent = "Emitiendo OCV..."; }
+
+  try {
+    var listId = await ensureOcvList(true);
+    if (!listId) {
+      throw new Error("No se encontró ni pudo crearse la lista 'Ordenes_Carga_Virtual' en SharePoint. Verificá en Datos Maestros.");
+    }
+
+    // Lectura en vivo para correlativo exacto y prevención de duplicados concurrentes
+    var liveItems = await spGetListItems(listId, 999);
+    var liveOcvs = liveItems.map(parseOcvSpItem);
+    var liveVigMap = {};
+    liveOcvs.forEach(function(o) {
+      if (o.estado === "Vigente") {
+        (o.asignacionesIds || []).forEach(function(id) { liveVigMap[String(id)] = o.numero; });
+      }
+    });
+
+    var conflicts = items.filter(function(a) { return liveVigMap[String(a.spId)]; });
+    if (conflicts.length > 0) {
+      OCV_CACHE = liveOcvs;
+      renderOperadorAsignaciones();
+      renderLogisticaAsignaciones();
+      var conflictNums = uniqNonEmpty(conflicts.map(function(a) { return liveVigMap[String(a.spId)]; })).join(", ");
+      throw new Error("Una o más asignaciones ya fueron incluidas en otra OCV vigente (" + conflictNums + "). Actualizá e intentá nuevamente.");
+    }
+
+    var nextSeq = getNextOcvSeq(liveOcvs);
+    var numero = formatOcvNumber(nextSeq);
+    var nowIso = new Date().toISOString();
+    var snapshots = items.map(cloneAsignacionSnapshot);
+    var asigIds = snapshots.map(function(s) { return s.spId; }).filter(Boolean);
+    var campos = uniqNonEmpty(snapshots.map(function(s) { return s.campo; }));
+    var zonas = uniqNonEmpty(snapshots.map(function(s) { return s.zona; }));
+    var operadores = uniqNonEmpty(snapshots.map(function(s) { return s.usuarioPedido; }));
+
+    var newOcv = {
+      spId: "",
+      numero: numero,
+      numeroSecuencial: nextSeq,
+      estado: "Vigente",
+      fechaEmision: nowIso,
+      emitidoPor: currentUser || "",
+      origen: _ocvEmitirState.modo === "operador" ? "Operador" : "Logística",
+      campos: campos.join(", "),
+      zonas: zonas.join(", "),
+      operadores: operadores.join(", "),
+      cantidadCamiones: snapshots.length,
+      asignacionesIds: asigIds,
+      asignaciones: snapshots,
+      motivoAnulacion: "",
+      anuladoPor: "",
+      fechaAnulacion: ""
+    };
+
+    var created = await spWriteOcvWithRetry(listId, null, newOcv);
+    if (created && created.id) newOcv.spId = String(created.id);
+
+    // Limpiar selección usada y actualizar caches/vistas
+    asigIds.forEach(function(id) {
+      delete OCV_SELECTED_IDS.operador[id];
+      delete OCV_SELECTED_IDS.logistica[id];
+    });
+    OCV_CACHE = [newOcv].concat(liveOcvs).sort(function(a, b) {
+      return (b.numeroSecuencial || 0) - (a.numeroSecuencial || 0);
+    });
+    _ocvEmitirState.emittedOcv = newOcv;
+
+    poblarFiltrosOcv();
+    renderOperadorAsignaciones();
+    renderLogisticaAsignaciones();
+    renderOcvHistorial("operador");
+    renderOcvHistorial("logistica");
+
+    // Descargar PDF automáticamente
+    await generarOcvPdf(newOcv);
+    showToast("OCV " + numero + " emitida y registrada en SharePoint", "success");
+
+    // Mostrar pantalla de confirmación con acciones rápidas (PDF + WhatsApp)
+    var titleEl = document.getElementById("dialogEmitirOcvTitle");
+    var subEl = document.getElementById("dialogEmitirOcvSub");
+    var bodyEl = document.getElementById("dialogEmitirOcvBody");
+    var footEl = document.getElementById("dialogEmitirOcvFoot");
+    if (titleEl) titleEl.textContent = "OCV Emitida: " + numero;
+    if (subEl) subEl.textContent = "Registrada en SharePoint y lista para compartir con operadores y contratistas.";
+    if (bodyEl) {
+      bodyEl.innerHTML =
+        "<div class=\"ocv-success-box\">" +
+        "<h2>✓ Orden de Carga Virtual " + escHtml(numero) + " emitida</h2>" +
+        "<p>Se descargó el PDF formal con <strong>" + newOcv.cantidadCamiones + " " + (newOcv.cantidadCamiones === 1 ? "camión" : "camiones") + "</strong>" +
+        (newOcv.campos ? (" para <strong>" + escHtml(newOcv.campos) + "</strong>") : "") + ".</p>" +
+        "<div style=\"display:flex;gap:10px;justify-content:center;flex-wrap:wrap;\">" +
+        "<button type=\"button\" class=\"btn btn-dark\" onclick=\"descargarOcvPdfById('" + escHtml(newOcv.spId) + "')\">📄 Volver a descargar PDF</button>" +
+        "<button type=\"button\" class=\"btn btn-green\" onclick=\"copiarOcvWhatsApp('" + escHtml(newOcv.spId) + "')\">💬 Copiar resumen WhatsApp</button>" +
+        "</div></div>";
+    }
+    if (footEl) {
+      footEl.innerHTML = "<form method=\"dialog\" style=\"margin:0;\"><button type=\"submit\" class=\"btn btn-primary\" value=\"close\" autofocus>Listo</button></form>";
+    }
+  } catch (e) {
+    console.error("Error emitiendo OCV:", e);
+    showToast("Error al emitir OCV: " + e.message, "error");
+    if (btn) { btn.disabled = false; btn.textContent = "📋 Confirmar y Emitir OCV"; }
+  }
+}
+
+function abrirModalAnularOcv(ocvSpId) {
+  initOcvDialogs();
+  var ocv = OCV_CACHE.find(function(o) { return String(o.spId) === String(ocvSpId); });
+  if (!ocv) return;
+  if (!puedeAnularOcv(ocv)) {
+    showToast("No tenés permisos para anular esta OCV.", "error");
+    return;
+  }
+  _ocvAnularTargetId = String(ocv.spId);
+  var infoEl = document.getElementById("dialogAnularOcvInfo");
+  var motivoEl = document.getElementById("ocvAnularMotivo");
+  var errEl = document.getElementById("ocvAnularError");
+  var btn = document.getElementById("btnConfirmarAnularOcv");
+  if (infoEl) {
+    infoEl.innerHTML =
+      "Vas a anular <strong>" + escHtml(ocv.numero) + "</strong> (" + ocv.cantidadCamiones + " " + (ocv.cantidadCamiones === 1 ? "camión" : "camiones") +
+      (ocv.campos ? (" · " + escHtml(ocv.campos)) : "") + "). Quedará registrada en el historial como <strong>Anulada</strong> y sus asignaciones volverán a estar disponibles.";
+  }
+  if (motivoEl) motivoEl.value = "";
+  if (errEl) errEl.textContent = "";
+  if (btn) { btn.disabled = false; btn.textContent = "Anular OCV"; }
+
+  var dlg = document.getElementById("dialogAnularOcv");
+  if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+}
+
+async function confirmarAnularOcv() {
+  if (!_ocvAnularTargetId) return;
+  var ocv = OCV_CACHE.find(function(o) { return String(o.spId) === String(_ocvAnularTargetId); });
+  if (!ocv) return;
+
+  var motivoEl = document.getElementById("ocvAnularMotivo");
+  var errEl = document.getElementById("ocvAnularError");
+  var motivo = String((motivoEl && motivoEl.value) || "").trim();
+  if (!motivo) {
+    if (errEl) errEl.textContent = "Ingresá un motivo de anulación para continuar.";
+    if (motivoEl) motivoEl.focus();
+    return;
+  }
+  if (errEl) errEl.textContent = "";
+
+  var btn = document.getElementById("btnConfirmarAnularOcv");
+  if (btn) { btn.disabled = true; btn.textContent = "Anulando..."; }
+
+  try {
+    var listId = await ensureOcvList(false);
+    if (!listId) throw new Error("No se encontró la lista Ordenes_Carga_Virtual en SharePoint.");
+    var updated = Object.assign({}, ocv, {
+      estado: "Anulada",
+      motivoAnulacion: motivo,
+      anuladoPor: currentUser || "",
+      fechaAnulacion: new Date().toISOString()
+    });
+    await spWriteOcvWithRetry(listId, ocv.spId, updated);
+    Object.assign(ocv, updated);
+    cerrarDialogOcv("dialogAnularOcv");
+    _ocvAnularTargetId = null;
+
+    renderOperadorAsignaciones();
+    renderLogisticaAsignaciones();
+    renderOcvHistorial("operador");
+    renderOcvHistorial("logistica");
+    showToast("OCV " + ocv.numero + " anulada. Las asignaciones quedaron liberadas.", "success");
+  } catch (e) {
+    console.error("Error anulando OCV:", e);
+    if (errEl) errEl.textContent = "Error al anular: " + e.message;
+    if (btn) { btn.disabled = false; btn.textContent = "Anular OCV"; }
+  }
+}
+
+// ── FILTROS E HISTORIAL OCV (OPERADOR Y LOGÍSTICA) ──
+function poblarFiltrosOcv() {
+  var camposSet = {};
+  (OCV_CACHE || []).forEach(function(o) {
+    String(o.campos || "").split(",").forEach(function(c) {
+      var v = c.trim();
+      if (v) camposSet[v] = true;
+    });
+  });
+  ["opOcvFiltCampo", "logOcvFiltCampo"].forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var cur = sel.value;
+    var html = "<option value=\"\">Todos</option>";
+    Object.keys(camposSet).sort(function(a, b) { return a.localeCompare(b, "es"); }).forEach(function(c) {
+      html += "<option value=\"" + escHtml(c) + "\">" + escHtml(c) + "</option>";
+    });
+    sel.innerHTML = html;
+    if (cur && camposSet[cur]) sel.value = cur;
+  });
+}
+
+function limpiarFiltrosOcv(modo) {
+  var prefix = modo === "operador" ? "opOcv" : "logOcv";
+  var fe = document.getElementById(prefix + "FiltEstado");
+  var fc = document.getElementById(prefix + "FiltCampo");
+  var ft = document.getElementById(prefix + "FiltTexto");
+  if (fe) fe.value = "Vigente";
+  if (fc) fc.value = "";
+  if (ft) ft.value = "";
+  renderOcvHistorial(modo);
+}
+
+function buildOcvSnapshotTableHtml(asigs) {
+  if (!asigs || !asigs.length) {
+    return "<div style=\"padding:12px 16px;font-size:12px;color:var(--gray);\">Sin detalle de asignaciones.</div>";
+  }
+  var html = "<div class=\"table-wrapper\"><table class=\"pedidos-table\"><thead><tr>";
+  html += "<th style=\"text-align:left;\">Fecha</th>";
+  html += "<th style=\"text-align:left;\">Campo / Zona</th>";
+  html += "<th style=\"text-align:left;\">Cultivo / Lote</th>";
+  html += "<th style=\"text-align:left;\">Transportista</th>";
+  html += "<th>CUIT Transp.</th>";
+  html += "<th style=\"text-align:left;\">Chofer</th>";
+  html += "<th>CUIT Chofer</th>";
+  html += "<th>Patente</th>";
+  html += "<th>Acoplado</th>";
+  html += "<th>Horario / Locación</th>";
+  html += "<th>Tara</th>";
+  html += "<th style=\"text-align:left;\">Comentarios</th>";
+  html += "</tr></thead><tbody>";
+  asigs.forEach(function(a) {
+    var cultLote = (a.cultivo ? "<span class=\"badge\">" + escHtml(a.cultivo) + "</span>" : "-") +
+                   (a.lote ? " <span class=\"pedido-lote\" style=\"font-size:11px;\">Lote " + escHtml(a.lote) + "</span>" : "");
+    var horLoc = [a.horario, a.locacion].filter(Boolean).map(escHtml).join(" · ") || "-";
+    html += "<tr>";
+    html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fmtDateExcel(a.fecha) || "-") + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "") + "</td>";
+    html += "<td style=\"text-align:left;\">" + cultLote + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.transportista || "-") + "</td>";
+    html += "<td>" + (a.cuit ? "<span class=\"mono-tag\">" + escHtml(a.cuit) + "</span>" : "-") + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.chofer || "-") + "</td>";
+    html += "<td>" + (a.cuitChofer ? "<span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "-") + "</td>";
+    html += "<td>" + (a.patente ? "<span class=\"mono-tag\">" + escHtml(a.patente) + "</span>" : "-") + "</td>";
+    html += "<td>" + (a.acoplado ? "<span class=\"mono-tag\">" + escHtml(a.acoplado) + "</span>" : "-") + "</td>";
+    html += "<td style=\"font-size:11.5px;\">" + horLoc + "</td>";
+    html += "<td>" + escHtml(a.tara || "-") + "</td>";
+    html += "<td style=\"text-align:left;font-size:11.5px;color:#555;max-width:200px;\">" + escHtml(a.comentarios || "-") + "</td>";
+    html += "</tr>";
+  });
+  html += "</tbody></table></div>";
+  return html;
+}
+
+function renderOcvHistorial(modo) {
+  var prefix = modo === "operador" ? "opOcv" : "logOcv";
+  var container = document.getElementById(prefix + "Container");
+  var kpiBox = document.getElementById(prefix + "Kpis");
+  if (!container) return;
+
+  var baseList = (OCV_CACHE || []).slice();
+  if (modo === "operador") {
+    var targetOp = getTargetOperador();
+    var scopeSets = getOperadorScopeSets(targetOp);
+    baseList = baseList.filter(function(o) { return ocvPerteneceAOperador(o, targetOp, scopeSets); });
+  }
+
+  var nTotal = baseList.length;
+  var nVig = baseList.filter(function(o) { return o.estado === "Vigente"; }).length;
+  var nAnu = baseList.filter(function(o) { return o.estado === "Anulada"; }).length;
+  var nCamVig = baseList.reduce(function(acc, o) { return acc + (o.estado === "Vigente" ? (o.cantidadCamiones || 0) : 0); }, 0);
+
+  if (kpiBox) {
+    kpiBox.innerHTML =
+      "<div class=\"kpi-card\"><div class=\"kpi-label\">Total OCVs</div><div class=\"kpi-value\">" + nTotal + "</div></div>" +
+      "<div class=\"kpi-card\"><div class=\"kpi-label\">Vigentes</div><div class=\"kpi-value\" style=\"color:#1e7e34;\">" + nVig + "</div></div>" +
+      "<div class=\"kpi-card\"><div class=\"kpi-label\">Anuladas</div><div class=\"kpi-value\" style=\"color:#c0392b;\">" + nAnu + "</div></div>" +
+      "<div class=\"kpi-card\"><div class=\"kpi-label\">Camiones con OCV vigente</div><div class=\"kpi-value\" style=\"color:#7a6000;\">" + nCamVig + "</div></div>";
+  }
+
+  var fEstado = (document.getElementById(prefix + "FiltEstado") || {}).value || "";
+  var fCampo = (document.getElementById(prefix + "FiltCampo") || {}).value || "";
+  var fTexto = normStr((document.getElementById(prefix + "FiltTexto") || {}).value || "");
+
+  var filtered = baseList.filter(function(o) {
+    if (fEstado && o.estado !== fEstado) return false;
+    if (fCampo) {
+      var cms = String(o.campos || "").split(",").map(function(c) { return c.trim(); });
+      if (cms.indexOf(fCampo) === -1) return false;
+    }
+    if (fTexto) {
+      var asigBlob = (o.asignaciones || []).map(function(a) {
+        return [a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.comentarios].join(" ");
+      }).join(" ");
+      var blob = normStr([o.numero, o.estado, o.emitidoPor, o.origen, o.campos, o.zonas, o.motivoAnulacion, asigBlob].join(" "));
+      if (blob.indexOf(fTexto) === -1) return false;
+    }
+    return true;
+  });
+
+  if (baseList.length === 0) {
+    container.innerHTML = "<div class=\"empty-state\">Todavía no hay Órdenes de Carga Virtual (OCV) emitidas. Emití la primera desde la pestaña <strong>Asignaciones</strong>.</div>";
+    return;
+  }
+  if (filtered.length === 0) {
+    container.innerHTML = "<div class=\"empty-state\">No hay OCVs que coincidan con los filtros seleccionados.</div>";
+    return;
+  }
+
+  var html = "";
+  filtered.forEach(function(o, idx) {
+    var isVig = o.estado === "Vigente";
+    var canAnular = puedeAnularOcv(o);
+    html += "<details class=\"group-block" + (isVig ? "" : " ocv-card-anulada") + "\"" + (idx < 3 ? " open" : "") + ">";
+    html += "<summary class=\"group-header\">";
+    html += "<div class=\"group-title\">";
+    html += "<span class=\"ocv-num-chip\">" + escHtml(o.numero) + "</span>";
+    html += isVig
+      ? "<span class=\"ocv-status-vigente\">✓ Vigente</span>"
+      : "<span class=\"ocv-status-anulada\">✕ Anulada</span>";
+    html += "<span>" + escHtml(o.campos || "Sin campo") + "</span>";
+    html += "<span class=\"group-sub\">&middot; " + escHtml(fmtDateTimeAr(o.fechaEmision)) + " &middot; " + escHtml(o.emitidoPor || "-") + (o.origen ? (" (" + escHtml(o.origen) + ")") : "") + "</span>";
+    html += "</div>";
+    html += "<div class=\"ocv-header-actions\">";
+    html += "<span class=\"badge\">" + o.cantidadCamiones + " " + (o.cantidadCamiones === 1 ? "camión" : "camiones") + "</span>";
+    html += "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.preventDefault();event.stopPropagation();descargarOcvPdfById('" + escHtml(o.spId) + "')\">📄 PDF</button>";
+    html += "<button type=\"button\" class=\"btn btn-green\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.preventDefault();event.stopPropagation();copiarOcvWhatsApp('" + escHtml(o.spId) + "')\">💬 WhatsApp</button>";
+    if (canAnular) {
+      html += "<button type=\"button\" class=\"btn btn-danger\" style=\"padding:4px 10px;font-size:11px;\" onclick=\"event.preventDefault();event.stopPropagation();abrirModalAnularOcv('" + escHtml(o.spId) + "')\">Anular</button>";
+    }
+    html += "</div>";
+    html += "</summary>";
+    if (!isVig) {
+      html += "<div class=\"ocv-anulada-banner\">✕ Anulada por <strong>" + escHtml(o.anuladoPor || "-") + "</strong>" +
+              (o.fechaAnulacion ? (" el " + escHtml(fmtDateTimeAr(o.fechaAnulacion))) : "") +
+              (o.motivoAnulacion ? (" · Motivo: " + escHtml(o.motivoAnulacion)) : "") + "</div>";
+    }
+    html += buildOcvSnapshotTableHtml(o.asignaciones);
+    html += "</details>";
+  });
+
+  container.innerHTML = html;
+}
+
+// ── LOGO + GENERACIÓN FORMAL DE PDF DE LA OCV ──
+function loadOcvLogoDataUrl() {
+  if (_ocvLogoTried) return Promise.resolve(_ocvLogoDataUrl);
+  _ocvLogoTried = true;
+  return new Promise(function(resolve) {
+    try {
+      var img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = function() {
+        try {
+          var maxW = 560;
+          var scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
+          var w = Math.max(1, Math.round(img.naturalWidth * scale));
+          var h = Math.max(1, Math.round(img.naturalHeight * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          _ocvLogoDataUrl = { dataUrl: canvas.toDataURL("image/png"), aspect: w / h };
+        } catch (eC) {
+          _ocvLogoDataUrl = null;
+        }
+        resolve(_ocvLogoDataUrl);
+      };
+      img.onerror = function() {
+        _ocvLogoDataUrl = null;
+        resolve(null);
+      };
+      img.src = "fotos/Logos-Adblick-granos-09.png";
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function descargarOcvPdfById(ocvSpId) {
+  var ocv = OCV_CACHE.find(function(o) { return String(o.spId) === String(ocvSpId); });
+  if (!ocv) {
+    showToast("No se encontró la OCV solicitada", "error");
+    return;
+  }
+  generarOcvPdf(ocv);
+}
+
+async function generarOcvPdf(ocv) {
+  if (!ocv) return;
+  if (!(window.jspdf && window.jspdf.jsPDF)) {
+    window.print();
+    return;
+  }
+  var logoInfo = await loadOcvLogoDataUrl();
+  var doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  var pageW = doc.internal.pageSize.getWidth();   // 297
+  var pageH = doc.internal.pageSize.getHeight();  // 210
+  var marginX = 12;
+  var isAnulada = ocv.estado === "Anulada";
+  var asigs = ocv.asignaciones || [];
+
+  // Franja institucional amarilla superior
+  doc.setFillColor(245, 184, 0);
+  doc.rect(0, 0, pageW, 3.5, "F");
+
+  // Logo + Titulo principal (izquierda)
+  var titleX = marginX;
+  if (logoInfo && logoInfo.dataUrl) {
+    var logoH = 16;
+    var logoW = Math.min(34, logoH * (logoInfo.aspect || 1.88));
+    doc.addImage(logoInfo.dataUrl, "PNG", marginX, 7.5, logoW, logoH);
+    titleX = marginX + logoW + 5;
+  }
+  doc.setTextColor(26, 26, 26);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("ORDEN DE CARGA VIRTUAL", titleX, 14.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(95, 95, 95);
+  doc.text("ADBlick Granos - Logistica y Cosecha · Documento operativo para operadores y contratistas", titleX, 20.5);
+
+  // Recuadro formal de N° OCV y Estado (derecha)
+  var boxW = 64;
+  var boxX = pageW - marginX - boxW;
+  var boxY = 7;
+  doc.setDrawColor(26, 26, 26);
+  doc.setLineWidth(0.4);
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(boxX, boxY, boxW, 20, 2, 2, "FD");
+  doc.setFillColor(26, 26, 26);
+  doc.rect(boxX, boxY, boxW, 6.2, "F");
+  doc.setTextColor(245, 184, 0);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text("N° ORDEN DE CARGA", boxX + boxW / 2, boxY + 4.3, { align: "center" });
+  doc.setTextColor(26, 26, 26);
+  doc.setFontSize(14);
+  doc.text(String(ocv.numero || "OCV-0001"), boxX + boxW / 2, boxY + 13.5, { align: "center" });
+
+  // Pill de estado dentro del recuadro
+  if (isAnulada) {
+    doc.setFillColor(253, 236, 234);
+    doc.setTextColor(192, 57, 43);
+  } else {
+    doc.setFillColor(212, 237, 218);
+    doc.setTextColor(21, 87, 36);
+  }
+  doc.roundedRect(boxX + 12, boxY + 15.2, boxW - 24, 4, 1.5, 1.5, "F");
+  doc.setFontSize(7.5);
+  doc.setFont("helvetica", "bold");
+  doc.text(isAnulada ? "ANULADA" : "VIGENTE", boxX + boxW / 2, boxY + 18, { align: "center" });
+
+  // Bloque resumen de cabecera
+  var metaY = 30.5;
+  var camposTxt = String(ocv.campos || "-");
+  var zonasTxt = String(ocv.zonas || "-");
+  var camposLines = doc.splitTextToSize(camposTxt, 145);
+  var zonasLines = doc.splitTextToSize(zonasTxt, 95);
+  var extraLines = Math.max(camposLines.length, zonasLines.length) - 1;
+  var metaH = 14 + extraLines * 4;
+
+  doc.setFillColor(252, 250, 242);
+  doc.setDrawColor(232, 216, 152);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(marginX, metaY, pageW - marginX * 2, metaH, 2, 2, "FD");
+
+  doc.setFontSize(8.5);
+  doc.setTextColor(110, 90, 10);
+  doc.setFont("helvetica", "bold");
+  doc.text("Emitida el:", marginX + 3, metaY + 5);
+  doc.text("Emitida por:", marginX + 62, metaY + 5);
+  doc.text("Total camiones:", marginX + 165, metaY + 5);
+
+  doc.setTextColor(26, 26, 26);
+  doc.setFont("helvetica", "normal");
+  doc.text(fmtDateTimeAr(ocv.fechaEmision), marginX + 21, metaY + 5);
+  doc.text((ocv.emitidoPor || "-") + (ocv.origen ? (" (" + ocv.origen + ")") : ""), marginX + 83, metaY + 5);
+  doc.setFont("helvetica", "bold");
+  doc.text(String(ocv.cantidadCamiones || asigs.length), marginX + 192, metaY + 5);
+
+  doc.setTextColor(110, 90, 10);
+  doc.setFont("helvetica", "bold");
+  doc.text("Campo(s):", marginX + 3, metaY + 10.5);
+  doc.text("Zona(s):", marginX + 165, metaY + 10.5);
+
+  doc.setTextColor(26, 26, 26);
+  doc.setFont("helvetica", "normal");
+  doc.text(camposLines, marginX + 21, metaY + 10.5);
+  doc.text(zonasLines, marginX + 180, metaY + 10.5);
+
+  var tableStartY = metaY + metaH + 3.5;
+
+  if (isAnulada) {
+    var anuText = "DOCUMENTO ANULADO por " + (ocv.anuladoPor || "-") +
+                  (ocv.fechaAnulacion ? (" el " + fmtDateTimeAr(ocv.fechaAnulacion)) : "") +
+                  (ocv.motivoAnulacion ? (" - Motivo: " + ocv.motivoAnulacion) : "");
+    var anuLines = doc.splitTextToSize(anuText, pageW - marginX * 2 - 6);
+    var anuH = 5.5 + (anuLines.length - 1) * 4;
+    doc.setFillColor(253, 236, 234);
+    doc.setDrawColor(245, 198, 203);
+    doc.roundedRect(marginX, tableStartY, pageW - marginX * 2, anuH + 2, 1.5, 1.5, "FD");
+    doc.setTextColor(169, 50, 38);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.text(anuLines, marginX + 3, tableStartY + 4.8);
+    tableStartY += anuH + 5;
+  }
+
+  var head = [["Fecha", "Transportista", "CUIT Transp.", "Campo", "Zona", "Cultivo / Lote", "Chofer", "CUIT Chofer", "Patente", "Acoplado", "Horario / Locación", "Tara", "Comentarios"]];
+  var body = asigs.map(function(a) {
+    return [
+      fmtDateExcel(a.fecha) || "-",
+      a.transportista || "-",
+      a.cuit || "-",
+      a.campo || "-",
+      a.zona || "-",
+      [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-",
+      a.chofer || "-",
+      a.cuitChofer || "-",
+      a.patente || "-",
+      a.acoplado || "-",
+      [a.horario, a.locacion].filter(Boolean).join(" · ") || "-",
+      a.tara || "-",
+      a.comentarios || ""
+    ];
+  });
+
+  if (typeof doc.autoTable === "function") {
+    doc.autoTable({
+      startY: tableStartY,
+      margin: { left: marginX, right: marginX, bottom: 16 },
+      head: head,
+      body: body,
+      styles: { fontSize: 7.8, cellPadding: 2.1, lineColor: [230, 230, 230], lineWidth: 0.15, textColor: [30, 30, 30] },
+      headStyles: { fillColor: [26, 26, 26], textColor: [245, 184, 0], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [252, 250, 242] }
+    });
+  }
+
+  // Marca de agua ANULADA + pie de página en todas las páginas
+  var totalPages = doc.internal.getNumberOfPages();
+  for (var p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    if (isAnulada) {
+      doc.saveGraphicsState();
+      if (typeof doc.GState === "function") {
+        doc.setGState(new doc.GState({ opacity: 0.16 }));
+      }
+      doc.setTextColor(192, 57, 43);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(68);
+      doc.text("ANULADA", pageW / 2, pageH / 2 + 12, { align: "center", angle: 32 });
+      doc.restoreGraphicsState();
+    }
+    doc.setDrawColor(225, 225, 225);
+    doc.setLineWidth(0.2);
+    doc.line(marginX, pageH - 11, pageW - marginX, pageH - 11);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(120, 120, 120);
+    doc.text("ADBlick Granos · Orden de Carga Virtual " + (ocv.numero || "") + " (" + (ocv.estado || "Vigente") + ")", marginX, pageH - 6.5);
+    doc.text("Página " + p + " de " + totalPages, pageW - marginX, pageH - 6.5, { align: "right" });
+  }
+
+  var dateSlug = (ocv.fechaEmision && /^\d{4}-\d{2}-\d{2}/.test(ocv.fechaEmision))
+    ? ocv.fechaEmision.slice(0, 10)
+    : fmtDateKey(new Date());
+  var safeNum = String(ocv.numero || "OCV").replace(/[^A-Za-z0-9_-]/g, "");
+  doc.save(safeNum + "_" + dateSlug + ".pdf");
+}
+
+// ── RESUMEN WHATSAPP PARA COMPARTIR CON OPERADORES Y CONTRATISTAS ──
+function buildOcvWhatsAppText(ocv) {
+  if (!ocv) return "";
+  var estadoTxt = ocv.estado === "Anulada" ? "ANULADA" : "VIGENTE";
+  var lines = [];
+  lines.push("*ORDEN DE CARGA VIRTUAL — " + ocv.numero + "* (" + estadoTxt + ")");
+  lines.push("📅 Emitida: " + fmtDateTimeAr(ocv.fechaEmision) + " · Por: " + (ocv.emitidoPor || "-"));
+  if (ocv.campos) lines.push("🌾 Campo(s): " + ocv.campos + (ocv.zonas ? (" (" + ocv.zonas + ")") : ""));
+  lines.push("🚛 Total: " + (ocv.cantidadCamiones || (ocv.asignaciones || []).length) + " " + ((ocv.cantidadCamiones || 0) === 1 ? "camión" : "camiones"));
+  if (ocv.estado === "Anulada") {
+    lines.push("❌ *ANULADA* por " + (ocv.anuladoPor || "-") + (ocv.motivoAnulacion ? (" — Motivo: " + ocv.motivoAnulacion) : ""));
+  }
+  lines.push("");
+  (ocv.asignaciones || []).forEach(function(a, i) {
+    var cultLote = [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ");
+    lines.push((i + 1) + ". *" + (fmtDateExcel(a.fecha) || "-") + "* · " + (a.campo || "-") + (cultLote ? (" (" + cultLote + ")") : ""));
+    if (a.transportista || a.cuit) {
+      lines.push("   Transp.: " + (a.transportista || "-") + (a.cuit ? (" (CUIT: " + a.cuit + ")") : ""));
+    }
+    if (a.chofer || a.cuitChofer) {
+      lines.push("   Chofer: " + (a.chofer || "-") + (a.cuitChofer ? (" (CUIT: " + a.cuitChofer + ")") : ""));
+    }
+    if (a.patente || a.acoplado) {
+      lines.push("   Patente: " + (a.patente || "-") + (a.acoplado ? (" | Acoplado: " + a.acoplado) : ""));
+    }
+    var horLoc = [a.horario, a.locacion].filter(Boolean).join(" · ");
+    if (horLoc) lines.push("   Horario/Loc.: " + horLoc);
+    if (a.comentarios) lines.push("   Obs.: " + a.comentarios);
+  });
+  return lines.join("\n");
+}
+
+async function copiarOcvWhatsApp(ocvSpId) {
+  var ocv = OCV_CACHE.find(function(o) { return String(o.spId) === String(ocvSpId); });
+  if (!ocv) {
+    showToast("No se encontró la OCV para copiar", "error");
+    return;
+  }
+  var text = buildOcvWhatsAppText(ocv);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    showToast("Resumen de " + ocv.numero + " copiado para WhatsApp", "success");
+  } catch (e) {
+    showToast("No se pudo copiar al portapapeles", "error");
   }
 }
 
