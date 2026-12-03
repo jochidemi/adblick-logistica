@@ -258,6 +258,9 @@ details.group-block:not([open])::details-content {
 .pedido-meta { font-size: 11px; color: var(--gray); margin-top: 4px; }
 .pedido-campo { font-size: 15px; font-weight: 700; color: var(--dark); }
 .pedido-cultivo { display: inline-block; background: var(--yellow-light); color: #7a6000; border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 700; margin-top: 4px; }
+.origen-extra { font-size: 11.5px; font-weight: 600; color: #6b5200; margin-top: 3px; }
+.origenes-extra-box { margin-top: 12px; padding: 10px 12px; border: 1px dashed #e0c34d; border-radius: 8px; background: #fffbe8; }
+.origen-extra-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; }
 .pedido-lote { display: inline-block; background: #eef2f5; color: #333; border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 700; margin-top: 4px; margin-left: 6px; }
 .pedido-dias { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .dia-chip {
@@ -731,6 +734,17 @@ dialog.ocv-dialog::backdrop {
               <label>Comentario Logistica</label>
               <div class="field-value" id="lblComentarioLog" style="max-width:280px;word-wrap:break-word;">-</div>
             </div>
+          </div>
+
+          <div class="origenes-extra-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div style="font-size:12px;color:#6b5200;">
+                <strong>🔗 Mismo camión, otros campos / lotes</strong>
+                <span style="color:#888;">— cada camión pasa por todos los orígenes (mismo cultivo)</span>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btnAgregarOrigenExtra" style="font-size:12px;padding:5px 11px;" onclick="agregarOrigenExtraForm()" disabled>+ Agregar otro campo / lote</button>
+            </div>
+            <div id="origenesExtraForm"></div>
           </div>
 
           <div class="dias-wrapper">
@@ -1901,6 +1915,8 @@ var SP_COLS = {
   dbChecked: false,
   pedidosLote: null,
   pedidosChecked: false,
+  pedidosOrigenes: null,
+  pedidosOrigenesChecked: false,
   asigColMap: {},
   asigChecked: false,
   ocvColMap: {},
@@ -1976,6 +1992,8 @@ async function ensurePedidosLoteCol(forceRefresh) {
       SP_COLS.pedidosLote = info.colName;
       SP_COLS.pedidosChecked = true;
     }
+    if (forceRefresh) SP_COLS.pedidosOrigenesChecked = false;
+    await ensurePedidosOrigenesCol(false);
   }
   return SP_COLS.pedidosLote;
 }
@@ -1992,7 +2010,118 @@ function extractPedidoLote(f) {
 
 function cleanPedidoComentarios(f) {
   if (!f || !f.Comentarios) return "";
-  return String(f.Comentarios).replace(/^\[Lote:\s*[^\]]+\]\s*/i, "").trim();
+  return String(f.Comentarios)
+    .replace(/^\[Lote:\s*[^\]]+\]\s*/i, "")
+    .replace(/\[\+Origen:[^\]]*\]\s*/gi, "")
+    .trim();
+}
+
+// ── ORÍGENES MÚLTIPLES (un mismo camión carga en más de un campo/lote, mismo cultivo) ──
+// Se guardan en la columna "OrigenesExtra" (texto multilínea, JSON [{campo,lote}]) de la lista de pedidos.
+// Si la columna no existe y no se puede crear, se guardan como etiquetas "[+Origen: CAMPO | LOTE]" en Comentarios.
+var ORIGENES_COL_NAME = "OrigenesExtra";
+
+async function ensurePedidosOrigenesCol(createIfMissing) {
+  if (SP_COLS.pedidosOrigenesChecked && (SP_COLS.pedidosOrigenes || !createIfMissing)) {
+    return SP_COLS.pedidosOrigenes;
+  }
+  try {
+    var r = await fetch(
+      "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/columns",
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (r.ok) {
+      var data = await r.json();
+      var cols = data.value || [];
+      var target = normStr(ORIGENES_COL_NAME).replace(/\s+/g, "");
+      for (var i = 0; i < cols.length; i++) {
+        var dn = normStr(cols[i].displayName || "").replace(/\s+/g, "");
+        var nm = normStr(cols[i].name || "").replace(/_x0020_/g, "").replace(/\s+/g, "");
+        if (dn === target || nm === target) { SP_COLS.pedidosOrigenes = cols[i].name; break; }
+      }
+      SP_COLS.pedidosOrigenesChecked = true;
+    }
+    if (!SP_COLS.pedidosOrigenes && createIfMissing) {
+      var cr = await fetch(
+        "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/columns",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ name: ORIGENES_COL_NAME, displayName: ORIGENES_COL_NAME, text: { allowMultipleLines: true } })
+        }
+      );
+      if (cr.ok) {
+        var newCol = await cr.json();
+        SP_COLS.pedidosOrigenes = newCol.name || ORIGENES_COL_NAME;
+        console.log("Columna " + ORIGENES_COL_NAME + " creada en la lista de pedidos.");
+      } else {
+        console.warn("No se pudo crear la columna " + ORIGENES_COL_NAME + " (HTTP " + cr.status + "). Se usará respaldo en Comentarios.");
+      }
+    }
+  } catch (e) {
+    console.warn("Error verificando columna " + ORIGENES_COL_NAME + ":", e);
+  }
+  return SP_COLS.pedidosOrigenes;
+}
+
+// Devuelve los orígenes adicionales de un pedido: [{campo, lote, zona}]
+function extractPedidoOrigenesExtra(f) {
+  if (!f) return [];
+  var out = [];
+  var raw = (SP_COLS.pedidosOrigenes && f[SP_COLS.pedidosOrigenes]) || f[ORIGENES_COL_NAME] || "";
+  if (raw) {
+    try {
+      var parsed = JSON.parse(String(raw));
+      if (Array.isArray(parsed)) {
+        parsed.forEach(function(o) {
+          var c = String((o && o.campo) || "").trim();
+          if (c) out.push({ campo: c, lote: String((o && o.lote) || "").trim() });
+        });
+      }
+    } catch (e) {}
+  }
+  if (!out.length) {
+    var com = String(f.Comentarios || "");
+    var re = /\[\+Origen:\s*([^\]|]*?)\s*\|\s*([^\]]*?)\s*\]/gi;
+    var m;
+    while ((m = re.exec(com)) !== null) {
+      if (m[1]) out.push({ campo: m[1].trim(), lote: (m[2] || "").trim() });
+    }
+  }
+  out.forEach(function(o) { o.zona = CAMPOS_ZONA[o.campo] || ""; });
+  return out;
+}
+
+function buildOrigenesTags(origenesExtra) {
+  return (origenesExtra || []).map(function(o) {
+    return "[+Origen: " + o.campo + " | " + (o.lote || "") + "]";
+  }).join(" ");
+}
+
+// Todos los orígenes de un pedido (principal primero)
+function getPedidoOrigenes(f) {
+  var campo = String((f && f.Campo) || "").trim();
+  var principal = { campo: campo, lote: extractPedidoLote(f), zona: String((f && f.Zona) || CAMPOS_ZONA[campo] || "").trim(), principal: true };
+  return [principal].concat(extractPedidoOrigenesExtra(f));
+}
+
+function fmtOrigenTxt(o) {
+  return (o.campo || "-") + (o.lote ? (" (Lote " + o.lote + ")") : "");
+}
+
+// Texto plano "+ CAMPO (Lote X)" para PDF / Excel / WhatsApp
+function fmtOrigenesExtraTxt(origenesExtra, sep) {
+  return (origenesExtra || []).map(fmtOrigenTxt).join(sep || " + ");
+}
+
+// HTML compacto de los orígenes adicionales para mostrar debajo del campo principal
+function origenesExtraHtml(origenesExtra) {
+  if (!origenesExtra || !origenesExtra.length) return "";
+  return origenesExtra.map(function(o) {
+    return "<div class=\"origen-extra\" title=\"El mismo camión también carga en este campo/lote\">🔗 + " + escHtml(o.campo) +
+           (o.lote ? " · Lote " + escHtml(o.lote) : "") +
+           (o.zona ? " <span style=\"color:#888;font-weight:400;\">(" + escHtml(o.zona) + ")</span>" : "") + "</div>";
+  }).join("");
 }
 
 var msalInstance = null;
@@ -2484,6 +2613,7 @@ function onCampoChange() {
     });
     sel.disabled = false;
   } else { sel.disabled = true; }
+  limpiarOrigenesExtraForm();
 }
 
 function onCultivoChange() {
@@ -2511,10 +2641,132 @@ function onCultivoChange() {
     selLote.disabled = false;
     if (lotes.length === 1) selLote.value = lotes[0];
   }
+  // Los orígenes adicionales dependen del cultivo: si cambia, se reinician
+  limpiarOrigenesExtraForm();
 }
 
 function onLoteChange() {
   // Mantiene consistencia visual por si se extiende lógica específica por lote
+}
+
+// ── ORÍGENES ADICIONALES EN EL FORMULARIO (mismo camión, mismo cultivo) ──
+var origenesExtraForm = [];
+
+function getCamposConCultivo(cultivo) {
+  if (!cultivo) return [];
+  var nc = normStr(cultivo);
+  return Object.keys(CAMPO_CULTIVOS).filter(function(c) {
+    return CAMPO_CULTIVOS[c].some(function(cu) { return normStr(cu) === nc; });
+  }).sort(function(a, b) { return a.localeCompare(b, "es"); });
+}
+
+// Nombre exacto del cultivo en un campo (por si difiere en mayúsculas/acentos)
+function getCultivoEnCampo(campo, cultivo) {
+  var nc = normStr(cultivo);
+  var list = CAMPO_CULTIVOS[campo] || [];
+  for (var i = 0; i < list.length; i++) if (normStr(list[i]) === nc) return list[i];
+  return cultivo;
+}
+
+function getLotesCampoCultivo(campo, cultivo) {
+  if (!campo || !cultivo) return [];
+  return CAMPO_CULTIVO_LOTES[campo + "|||" + getCultivoEnCampo(campo, cultivo)] || [];
+}
+
+function actualizarBtnAgregarOrigen() {
+  var btn = document.getElementById("btnAgregarOrigenExtra");
+  if (!btn) return;
+  var campo = document.getElementById("selCampo").value;
+  var cultivo = document.getElementById("selCultivo").value;
+  btn.disabled = !(campo && cultivo);
+  btn.title = btn.disabled ? "Primero seleccioná campo y cultivo del origen principal" : "";
+}
+
+function renderOrigenesExtraForm() {
+  var cont = document.getElementById("origenesExtraForm");
+  if (!cont) return;
+  actualizarBtnAgregarOrigen();
+  if (!origenesExtraForm.length) { cont.innerHTML = ""; return; }
+  var cultivo = document.getElementById("selCultivo").value;
+  var campos = getCamposConCultivo(cultivo);
+  var html = "";
+  origenesExtraForm.forEach(function(o, idx) {
+    var lotes = getLotesCampoCultivo(o.campo, cultivo);
+    html += "<div class=\"origen-extra-row\">";
+    html += "<div class=\"field\"><label>Campo adicional " + (idx + 1) + "</label>";
+    html += "<select style=\"min-width:280px;\" onchange=\"onOrigenExtraCampoChange(" + idx + ", this.value)\">";
+    html += "<option value=\"\">-- Campo con " + escHtml(cultivo) + " --</option>";
+    campos.forEach(function(c) {
+      html += "<option value=\"" + escHtml(c) + "\"" + (c === o.campo ? " selected" : "") + ">" + escHtml(c) + "</option>";
+    });
+    html += "</select></div>";
+    html += "<div class=\"field\"><label>Zona</label><div class=\"field-value\">" + escHtml((o.campo && CAMPOS_ZONA[o.campo]) || "-") + "</div></div>";
+    html += "<div class=\"field\"><label>Lote</label>";
+    if (!o.campo) {
+      html += "<select disabled style=\"min-width:160px;\"><option>-- Lote --</option></select>";
+    } else if (!lotes.length) {
+      html += "<select disabled style=\"min-width:160px;\"><option>Sin lotes</option></select>";
+    } else {
+      html += "<select style=\"min-width:160px;\" onchange=\"onOrigenExtraLoteChange(" + idx + ", this.value)\">";
+      html += "<option value=\"\">-- Lote --</option>";
+      lotes.forEach(function(l) {
+        html += "<option value=\"" + escHtml(l) + "\"" + (l === o.lote ? " selected" : "") + ">" + escHtml(l) + "</option>";
+      });
+      html += "</select>";
+    }
+    html += "</div>";
+    html += "<button type=\"button\" class=\"btn btn-danger\" style=\"padding:6px 10px;font-size:12px;margin-bottom:2px;\" title=\"Quitar este origen\" onclick=\"quitarOrigenExtraForm(" + idx + ")\">✕</button>";
+    html += "</div>";
+  });
+  cont.innerHTML = html;
+}
+
+function agregarOrigenExtraForm() {
+  var campo = document.getElementById("selCampo").value;
+  var cultivo = document.getElementById("selCultivo").value;
+  if (!campo || !cultivo) { showToast("Primero seleccioná campo y cultivo del origen principal", "error"); return; }
+  origenesExtraForm.push({ campo: "", lote: "" });
+  renderOrigenesExtraForm();
+}
+
+function onOrigenExtraCampoChange(idx, val) {
+  if (!origenesExtraForm[idx]) return;
+  origenesExtraForm[idx].campo = val;
+  var lotes = getLotesCampoCultivo(val, document.getElementById("selCultivo").value);
+  origenesExtraForm[idx].lote = lotes.length === 1 ? lotes[0] : "";
+  renderOrigenesExtraForm();
+}
+
+function onOrigenExtraLoteChange(idx, val) {
+  if (origenesExtraForm[idx]) origenesExtraForm[idx].lote = val;
+}
+
+function quitarOrigenExtraForm(idx) {
+  origenesExtraForm.splice(idx, 1);
+  renderOrigenesExtraForm();
+}
+
+function limpiarOrigenesExtraForm() {
+  origenesExtraForm = [];
+  renderOrigenesExtraForm();
+}
+
+// Valida los orígenes adicionales del formulario. Devuelve {ok, origenes, error}
+function validarOrigenesExtraForm(campoPrincipal, cultivo, lotePrincipal) {
+  var vistos = {};
+  vistos[normStr(campoPrincipal) + "|" + normStr(lotePrincipal)] = true;
+  var out = [];
+  for (var i = 0; i < origenesExtraForm.length; i++) {
+    var o = origenesExtraForm[i];
+    if (!o.campo) return { ok: false, error: "Seleccioná el campo adicional " + (i + 1) + " o quitalo" };
+    var lotes = getLotesCampoCultivo(o.campo, cultivo);
+    if (lotes.length > 0 && !o.lote) return { ok: false, error: "Seleccioná el lote del campo adicional " + (i + 1) + " (" + o.campo + ")" };
+    var k = normStr(o.campo) + "|" + normStr(o.lote);
+    if (vistos[k]) return { ok: false, error: "El origen " + fmtOrigenTxt(o) + " está repetido" };
+    vistos[k] = true;
+    out.push({ campo: o.campo, lote: o.lote || "", zona: CAMPOS_ZONA[o.campo] || "" });
+  }
+  return { ok: true, origenes: out };
 }
 
 function agregarFila() {
@@ -2525,10 +2777,12 @@ function agregarFila() {
   var key = campo + "|||" + cultivo;
   var lotesDisponibles = CAMPO_CULTIVO_LOTES[key] || [];
   if (lotesDisponibles.length > 0 && !lote) { showToast("Selecciona un lote", "error"); return; }
+  var valOrig = validarOrigenesExtraForm(campo, cultivo, lote || "");
+  if (!valOrig.ok) { showToast(valOrig.error, "error"); return; }
   var zona = CAMPOS_ZONA[campo] || "";
   var comentarioLog = (CULTIVO_COMENTARIOS[key] && CULTIVO_COMENTARIOS[key] !== "None") ? CULTIVO_COMENTARIOS[key] : "";
   var dates = getDates();
-  var fila = { campo: campo, cultivo: cultivo, lote: lote || "", zona: zona, comentarioLog: comentarioLog, dias: [] };
+  var fila = { campo: campo, cultivo: cultivo, lote: lote || "", zona: zona, comentarioLog: comentarioLog, origenesExtra: valOrig.origenes, dias: [] };
   for (var i = 0; i < dates.length; i++) {
     fila.dias.push({
       fecha: fmtDateShort(dates[i]), fechaKey: fmtDateKey(dates[i]),
@@ -2550,6 +2804,7 @@ function resetForm() {
   document.getElementById("selLote").innerHTML = "<option value=\"\">-- Lote --</option>";
   document.getElementById("selLote").disabled = true;
   document.getElementById("lblComentarioLog").textContent = "-";
+  limpiarOrigenesExtraForm();
   buildDiasGrid("diasGrid");
 }
 
@@ -2569,7 +2824,11 @@ function renderTabla() {
   var tb = "";
   for (var r = 0; r < filasPedido.length; r++) {
     var fila = filasPedido[r];
-    tb += "<tr><td>" + escHtml(fila.campo) + "</td><td><span class=\"badge\">" + escHtml(fila.cultivo) + "</span></td><td>" + escHtml(fila.lote || "-") + "</td><td>" + escHtml(fila.zona||"-") + "</td>";
+    var extrasF = fila.origenesExtra || [];
+    tb += "<tr><td>" + escHtml(fila.campo) + extrasF.map(function(o) { return "<div class=\"origen-extra\">🔗 + " + escHtml(o.campo) + "</div>"; }).join("") + "</td>" +
+          "<td><span class=\"badge\">" + escHtml(fila.cultivo) + "</span></td>" +
+          "<td>" + escHtml(fila.lote || "-") + extrasF.map(function(o) { return "<div class=\"origen-extra\">" + escHtml(o.lote || "-") + "</div>"; }).join("") + "</td>" +
+          "<td>" + escHtml(fila.zona||"-") + extrasF.map(function(o) { return "<div class=\"origen-extra\">" + escHtml(o.zona || "-") + "</div>"; }).join("") + "</td>";
     for (var d = 0; d < fila.dias.length; d++) {
       var dia = fila.dias[d];
       tb += "<td>" + (dia.camiones > 0 ? "<strong>" + dia.camiones + "</strong>" : "<span style=\"color:#ccc;\">-</span>");
@@ -2592,11 +2851,17 @@ async function guardarPedido() {
   var usuarioGuardar = getTargetOperadorForSave();
   try {
     var pedidosLoteCol = await ensurePedidosLoteCol();
+    var hayMultiOrigen = filasPedido.some(function(fl) { return fl.origenesExtra && fl.origenesExtra.length; });
+    var origenesCol = hayMultiOrigen ? await ensurePedidosOrigenesCol(true) : SP_COLS.pedidosOrigenes;
     for (var i = 0; i < filasPedido.length; i++) {
       var fila = filasPedido[i];
+      var extras = fila.origenesExtra || [];
       var comentariosItem = comentarios;
+      if (extras.length && !origenesCol) {
+        comentariosItem = buildOrigenesTags(extras) + (comentariosItem ? " " + comentariosItem : "");
+      }
       if (fila.lote && !pedidosLoteCol) {
-        comentariosItem = "[Lote: " + fila.lote + "]" + (comentarios ? " " + comentarios : "");
+        comentariosItem = "[Lote: " + fila.lote + "]" + (comentariosItem ? " " + comentariosItem : "");
       }
       var fields = {
         Title: pedidoId, Usuario: usuarioGuardar, FechaPedido: fechaPedido,
@@ -2612,6 +2877,9 @@ async function guardarPedido() {
       };
       if (pedidosLoteCol) {
         fields[pedidosLoteCol] = fila.lote || "";
+      }
+      if (extras.length && origenesCol) {
+        fields[origenesCol] = JSON.stringify(extras.map(function(o) { return { campo: o.campo, lote: o.lote || "" }; }));
       }
       var r = await fetch(
         "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/items",
@@ -2660,9 +2928,8 @@ function poblarFiltrosMisPedidos(items) {
   var camposSet = {}, cultivosSet = {};
   (items || []).forEach(function(item) {
     var f = item.fields || {};
-    var c = String(f.Campo || "").trim();
     var cu = String(f.Cultivo || "").trim();
-    if (c) camposSet[c] = true;
+    getPedidoOrigenes(f).forEach(function(o) { if (o.campo) camposSet[o.campo] = true; });
     if (cu) cultivosSet[cu] = true;
   });
 
@@ -2701,8 +2968,11 @@ function buildPedidoItemHtml(item, dates, targetOp, opts) {
   var id = item.id;
   var lote = extractPedidoLote(f);
   var comClean = cleanPedidoComentarios(f);
+  var extrasP = extractPedidoOrigenesExtra(f);
   var inGroup = !!(opts && opts.inGroup);
   var hideCampoTitle = !!(opts && opts.hideCampoTitle);
+  // Si se muestra dentro del grupo de un campo adicional, mostrar el campo principal igual
+  if (hideCampoTitle && opts && opts.groupCampo && normStr(opts.groupCampo) !== normStr(f.Campo || "")) hideCampoTitle = false;
   var html = "<div class=\"" + (inGroup ? "pedido-card-grouped" : "pedido-card") + "\">";
   html += "<div class=\"pedido-header\">";
   html += "<div>";
@@ -2710,6 +2980,10 @@ function buildPedidoItemHtml(item, dates, targetOp, opts) {
     html += "<div class=\"pedido-campo\">" + escHtml(f.Campo || "") + "</div>";
   }
   html += "<div class=\"pedido-cultivo\"" + (hideCampoTitle ? " style=\"margin-top:0;\"" : "") + ">" + escHtml(f.Cultivo || "") + (lote ? " <span class=\"pedido-lote\">Lote: " + escHtml(lote) + "</span>" : "") + "</div>";
+  if (extrasP.length) {
+    html += "<div class=\"pedido-meta\" style=\"margin-top:4px;color:#6b5200;font-weight:600;\">🔗 Mismo camión también carga en:</div>";
+    html += origenesExtraHtml(extrasP);
+  }
   html += "<div class=\"pedido-meta\">Pedido el " + escHtml(f.FechaPedido || "") +
           (!hideCampoTitle ? (" &nbsp;|&nbsp; Zona: " + escHtml(f.Zona || "-")) : "") +
           (targetOp === "__ALL__" && f.Usuario ? (" &nbsp;|&nbsp; Operador: <strong>" + escHtml(f.Usuario) + "</strong>") : "") +
@@ -2760,7 +3034,8 @@ function renderMisPedidos() {
     var f = item.fields || {};
     var campo = String(f.Campo || "").trim();
     var cultivo = String(f.Cultivo || "").trim();
-    if (fCampo && campo !== fCampo) return false;
+    var origenes = getPedidoOrigenes(f);
+    if (fCampo && !origenes.some(function(o) { return o.campo === fCampo; })) return false;
     if (fCultivo && cultivo !== fCultivo) return false;
     if (fFecha) {
       var matchFecha = parseFechaPedidoKey(f.FechaPedido) === fFecha;
@@ -2777,7 +3052,8 @@ function renderMisPedidos() {
     if (fTexto) {
       var lote = extractPedidoLote(f);
       var comClean = cleanPedidoComentarios(f);
-      var blob = normStr([campo, f.Zona, cultivo, lote, f.FechaPedido, f.Usuario, comClean].join(" "));
+      var extrasTxt = origenes.slice(1).map(function(o) { return [o.campo, o.lote, o.zona].join(" "); }).join(" ");
+      var blob = normStr([campo, f.Zona, cultivo, lote, f.FechaPedido, f.Usuario, comClean, extrasTxt].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
     }
     return true;
@@ -2804,16 +3080,26 @@ function renderMisPedidos() {
   var groups = {};
   filtered.forEach(function(item) {
     var f = item.fields || {};
+    if (groupMode === "campo") {
+      // Un pedido multi-origen aparece en el grupo de cada campo por el que pasa el camión
+      var vistosCampo = {};
+      getPedidoOrigenes(f).forEach(function(o) {
+        var ck = o.campo || "Sin campo asignado";
+        if (vistosCampo[ck]) return;
+        vistosCampo[ck] = true;
+        if (fCampo && ck !== fCampo) return;
+        if (!groups[ck]) groups[ck] = { title: ck, sub: "", icon: "🌾", rows: [], totalCamiones: 0 };
+        if (!groups[ck].sub && o.zona) groups[ck].sub = "Zona: " + o.zona;
+        groups[ck].rows.push(item);
+        groups[ck].totalCamiones += getPedidoTotalCamiones(f);
+      });
+      return;
+    }
     var gKey = "";
     var gTitle = "";
     var gSub = "";
     var gIcon = "🌾";
-    if (groupMode === "campo") {
-      gKey = String(f.Campo || "").trim() || "Sin campo asignado";
-      gTitle = gKey;
-      gSub = f.Zona ? ("Zona: " + f.Zona) : "";
-      gIcon = "🌾";
-    } else if (groupMode === "fecha") {
+    if (groupMode === "fecha") {
       gKey = parseFechaPedidoKey(f.FechaPedido) || "0000-00-00";
       gTitle = f.FechaPedido ? ("Pedido el " + f.FechaPedido) : "Sin fecha";
       gIcon = "📅";
@@ -2847,7 +3133,7 @@ function renderMisPedidos() {
     html += "</summary>";
     html += "<div class=\"group-pedidos-list\">";
     g.rows.forEach(function(item) {
-      html += buildPedidoItemHtml(item, dates, targetOp, { inGroup: true, hideCampoTitle: groupMode === "campo" });
+      html += buildPedidoItemHtml(item, dates, targetOp, { inGroup: true, hideCampoTitle: groupMode === "campo", groupCampo: groupMode === "campo" ? k : "" });
     });
     html += "</div></details>";
   });
@@ -2916,6 +3202,14 @@ function abrirEdicion(itemId) {
   html += "<div class=\"field\"><label>Lote</label><div class=\"field-value\">" + escHtml(lote||"-") + "</div></div>";
   html += "<div class=\"field\"><label>Zona</label><div class=\"field-value\">" + escHtml(f.Zona||"-") + "</div></div>";
   html += "</div>";
+  var extrasEd = extractPedidoOrigenesExtra(f);
+  if (extrasEd.length) {
+    html += "<div class=\"origenes-extra-box\" style=\"margin:-4px 0 14px;\">";
+    html += "<div style=\"font-size:12px;color:#6b5200;font-weight:700;\">🔗 Mismo camión también carga en:</div>";
+    html += origenesExtraHtml(extrasEd);
+    html += "<div style=\"font-size:11px;color:#888;margin-top:6px;\">Los orígenes no se editan; para cambiarlos eliminá el pedido y cargalo de nuevo.</div>";
+    html += "</div>";
+  }
 
   // Dias
   html += "<div class=\"dias-wrapper\"><div class=\"dias-grid\" id=\"modalDiasGrid\"></div></div>";
@@ -2946,6 +3240,12 @@ async function guardarEdicion() {
     var lote = extractPedidoLote(origFields);
     var pedidosLoteCol = await ensurePedidosLoteCol();
     var comClean = cleanPedidoComentarios({ Comentarios: document.getElementById("modalComentarios").value }).trim();
+    // Conservar los orígenes adicionales si estaban guardados como etiquetas en Comentarios
+    var extrasOrig = extractPedidoOrigenesExtra(origFields);
+    var extrasEnColumna = !!(SP_COLS.pedidosOrigenes && origFields[SP_COLS.pedidosOrigenes]);
+    if (extrasOrig.length && !extrasEnColumna) {
+      comClean = buildOrigenesTags(extrasOrig) + (comClean ? " " + comClean : "");
+    }
     var fields = {
       Comentarios: (lote && !pedidosLoteCol) ? ("[Lote: " + lote + "]" + (comClean ? " " + comClean : "")) : comClean
     };
@@ -2979,7 +3279,45 @@ async function fetchAllItems() {
     if (data.value) items = items.concat(data.value);
     url = data["@odata.nextLink"] || null;
   }
-  return items.filter(function(i) { return !isAsignacionFallbackItem(i); }).map(function(i) { return i.fields; });
+  return items.filter(function(i) { return !isAsignacionFallbackItem(i); }).map(function(i) {
+    var f = i.fields || {};
+    f._spId = String(i.id);
+    return f;
+  });
+}
+
+// ── CONTEO DE CAMIONES SIN DUPLICAR (pedidos multi-origen) ──
+// Cada fila de métricas guarda por día un mapa {idPedido: camiones}. Un camión que pasa por 2 campos
+// suma en la fila de cada campo, pero en totales / zona / cultivo se cuenta una sola vez por grupo.
+function acumularCamionesUnicos(bucketMap, bucketKey, di, idsMap) {
+  if (!bucketMap[bucketKey]) bucketMap[bucketKey] = {};
+  var t = bucketMap[bucketKey];
+  Object.keys(idsMap || {}).forEach(function(uid) { t[di + "#" + uid] = idsMap[uid]; });
+}
+
+function totalCamionesUnicos(map) {
+  var tot = 0;
+  Object.keys(map || {}).forEach(function(k) { tot += map[k]; });
+  return tot;
+}
+
+// Expande un pedido en una "vista" por cada origen (campo/lote) para métricas y proyecciones
+function expandirPedidoPorOrigen(item) {
+  var origenes = getPedidoOrigenes(item);
+  return origenes.map(function(o, idx) {
+    var otros = origenes.filter(function(_, j) { return j !== idx; });
+    var keyCC = o.campo + "|||" + getCultivoEnCampo(o.campo, item.Cultivo || "");
+    var comLog = idx === 0
+      ? (item.ComentarioLogistica || "")
+      : ((CULTIVO_COMENTARIOS[keyCC] && CULTIVO_COMENTARIOS[keyCC] !== "None") ? CULTIVO_COMENTARIOS[keyCC] : "");
+    return {
+      campo: o.campo,
+      lote: o.lote || "",
+      zona: idx === 0 ? (item.Zona || o.zona || "") : (o.zona || ""),
+      comentarioLog: comLog,
+      compartidoCon: otros.map(fmtOrigenTxt).join(" + ")
+    };
+  });
 }
 
 // ── DESCARGAS ──
@@ -3014,23 +3352,27 @@ async function descargarProyeccion() {
       var p = d.split("-");
       cols.push(p[2] + "/" + p[1] + " Embolsar");
     });
+    cols.push("Camión compartido con");
     var rowMap = {};
     items.forEach(function(item) {
-      var lote = extractPedidoLote(item);
-      var key = (item.Usuario||"") + "|||" + (item.Campo||"") + "|||" + (item.Cultivo||"") + "|||" + lote;
-      if (!rowMap[key]) rowMap[key] = {
-        usuario: item.Usuario||"", campo: item.Campo||"", cultivo: item.Cultivo||"",
-        lote: lote, zona: item.Zona||"", comentarioLog: item.ComentarioLogistica||"", dias: {}
-      };
-      for (var di = 0; di < 7; di++) {
-        var fk = item["Fecha" + di];
-        if (fk && colMap[fk] !== undefined) {
-          var idx = colMap[fk];
-          if (!rowMap[key].dias[idx]) rowMap[key].dias[idx] = { cam: 0, emb: false };
-          rowMap[key].dias[idx].cam += (parseInt(item["Camiones" + di]) || 0);
-          if (item["Embolsar" + di]) rowMap[key].dias[idx].emb = true;
+      // Un pedido multi-origen genera una fila por cada campo/lote por el que pasa el camión
+      expandirPedidoPorOrigen(item).forEach(function(o) {
+        var key = (item.Usuario||"") + "|||" + o.campo + "|||" + (item.Cultivo||"") + "|||" + o.lote;
+        if (!rowMap[key]) rowMap[key] = {
+          usuario: item.Usuario||"", campo: o.campo, cultivo: item.Cultivo||"",
+          lote: o.lote, zona: o.zona, comentarioLog: o.comentarioLog, dias: {}, compartido: []
+        };
+        for (var di = 0; di < 7; di++) {
+          var fk = item["Fecha" + di];
+          if (fk && colMap[fk] !== undefined) {
+            var idx = colMap[fk];
+            if (!rowMap[key].dias[idx]) rowMap[key].dias[idx] = { cam: 0, emb: false };
+            rowMap[key].dias[idx].cam += (parseInt(item["Camiones" + di]) || 0);
+            if (item["Embolsar" + di]) rowMap[key].dias[idx].emb = true;
+          }
         }
-      }
+        if (o.compartidoCon && rowMap[key].compartido.indexOf(o.compartidoCon) === -1) rowMap[key].compartido.push(o.compartidoCon);
+      });
     });
     var excelRows = [cols];
     var filasIncluidas = 0;
@@ -3049,6 +3391,7 @@ async function descargarProyeccion() {
         line.push(dia.cam > 0 ? dia.cam : "");
         line.push(dia.emb ? "Si" : "");
       }
+      line.push(row.compartido.join(" / "));
       excelRows.push(line);
       filasIncluidas++;
     });
@@ -3066,11 +3409,12 @@ async function descargarHistorico() {
   try {
     var items = await fetchAllItems();
     await ensurePedidosLoteCol();
-    var cols = ["Fecha Pedido","Usuario","Campo","Cultivo","Lote","Zona","Comentario Logistica","Comentarios","Fecha Camion","Camiones","Embolsado"];
+    var cols = ["Fecha Pedido","Usuario","Campo","Cultivo","Lote","Zona","Comentario Logistica","Comentarios","Fecha Camion","Camiones","Embolsado","También carga en"];
     var excelRows = [cols];
     items.forEach(function(item) {
       var lote = extractPedidoLote(item);
       var comentariosClean = cleanPedidoComentarios(item);
+      var extrasTxt = fmtOrigenesExtraTxt(extractPedidoOrigenesExtra(item), " + ");
       for (var di = 0; di < 7; di++) {
         var cam = parseInt(item["Camiones" + di]) || 0;
         var fechaCamion = item["Fecha" + di] || "";
@@ -3079,7 +3423,7 @@ async function descargarHistorico() {
         excelRows.push([
           item.FechaPedido||"", item.Usuario||"", item.Campo||"", item.Cultivo||"",
           lote, item.Zona||"", item.ComentarioLogistica||"", comentariosClean,
-          fechaCamionVal, cam||"", item["Embolsar" + di] ? "Si" : "No"
+          fechaCamionVal, cam||"", item["Embolsar" + di] ? "Si" : "No", extrasTxt
         ]);
       }
     });
@@ -3116,23 +3460,31 @@ async function cargarPreview() {
 
     var rowMap = {};
     items.forEach(function(item) {
-      var lote = extractPedidoLote(item);
-      var key = (item.Campo||"") + "|||" + (item.Cultivo||"") + "|||" + lote;
-      if (!rowMap[key]) rowMap[key] = {
-        campo: item.Campo||"", cultivo: item.Cultivo||"", lote: lote, zona: item.Zona||"",
-        responsable: CAMPOS_RESPONSABLE[item.Campo||""] || "",
-        comentarioLog: item.ComentarioLogistica||"", dias: {}, usuarios: new Set()
-      };
-      rowMap[key].usuarios.add(item.Usuario||"");
-      for (var di = 0; di < 7; di++) {
-        var fk = item["Fecha" + di];
-        if (fk && colMap[fk] !== undefined) {
-          var idx = colMap[fk];
-          if (!rowMap[key].dias[idx]) rowMap[key].dias[idx] = { cam: 0, emb: false };
-          rowMap[key].dias[idx].cam += (parseInt(item["Camiones" + di]) || 0);
-          if (item["Embolsar" + di]) rowMap[key].dias[idx].emb = true;
+      // Un pedido multi-origen suma en la fila de cada campo/lote por el que pasa el camión
+      expandirPedidoPorOrigen(item).forEach(function(o) {
+        var key = o.campo + "|||" + (item.Cultivo||"") + "|||" + o.lote;
+        if (!rowMap[key]) rowMap[key] = {
+          campo: o.campo, cultivo: item.Cultivo||"", lote: o.lote, zona: o.zona,
+          responsable: CAMPOS_RESPONSABLE[o.campo] || "",
+          comentarioLog: o.comentarioLog, dias: {}, usuarios: new Set(), compartido: []
+        };
+        rowMap[key].usuarios.add(item.Usuario||"");
+        var tieneCamiones = false;
+        for (var di = 0; di < 7; di++) {
+          var fk = item["Fecha" + di];
+          if (fk && colMap[fk] !== undefined) {
+            var idx = colMap[fk];
+            var camDi = parseInt(item["Camiones" + di]) || 0;
+            if (!rowMap[key].dias[idx]) rowMap[key].dias[idx] = { cam: 0, emb: false, ids: {} };
+            rowMap[key].dias[idx].cam += camDi;
+            if (camDi > 0) { rowMap[key].dias[idx].ids[item._spId || (key + "#" + di)] = camDi; tieneCamiones = true; }
+            if (item["Embolsar" + di]) rowMap[key].dias[idx].emb = true;
+          }
         }
-      }
+        if (o.compartidoCon && tieneCamiones && rowMap[key].compartido.indexOf(o.compartidoCon) === -1) {
+          rowMap[key].compartido.push(o.compartidoCon);
+        }
+      });
     });
 
     // Guardar estado y resetear filtros
@@ -3215,16 +3567,21 @@ function renderPreviewWithFilters() {
   th += "<th>Total</th></tr>";
 
   var tb = "";
-  var totalGeneral = 0;
-  var totalesPorDia = dates.map(function(){ return 0; });
+  var unicosPorDia = {}; // totales sin duplicar camiones multi-origen
+  var hayCompartidos = false;
   filteredKeys.sort().forEach(function(k) {
     var row = rowMap[k];
     var totalCam = 0;
     for (var di = 0; di < dates.length; di++) { totalCam += (row.dias[di] ? row.dias[di].cam : 0); }
     if (totalCam === 0) return;
-    totalGeneral += totalCam;
+    for (var dj = 0; dj < dates.length; dj++) {
+      if (row.dias[dj]) acumularCamionesUnicos(unicosPorDia, dj, dj, row.dias[dj].ids);
+    }
+    if (row.compartido && row.compartido.length) hayCompartidos = true;
     tb += "<tr>";
-    tb += "<td style=\"font-weight:600;\">" + escHtml(row.campo) + "</td>";
+    tb += "<td style=\"font-weight:600;\">" + escHtml(row.campo) +
+          (row.compartido && row.compartido.length ? "<div class=\"origen-extra\" title=\"Camión compartido: también carga en " + escHtml(row.compartido.join(" / ")) + "\">🔗 compartido con " + escHtml(row.compartido.join(" / ")) + "</div>" : "") +
+          "</td>";
     tb += "<td><span class=\"badge\">" + escHtml(row.cultivo) + "</span></td>";
     tb += "<td>" + (row.lote ? "<span class=\"pedido-lote\">" + escHtml(row.lote) + "</span>" : "-") + "</td>";
     tb += "<td>" + escHtml(row.zona||"-") + "</td>";
@@ -3234,7 +3591,6 @@ function renderPreviewWithFilters() {
     for (var di = 0; di < dates.length; di++) {
       var dia = row.dias[di] || { cam: 0, emb: false };
       if (dia.cam > 0) {
-        totalesPorDia[di] += dia.cam;
         tb += "<td><strong>" + dia.cam + "</strong>" + (dia.emb ? "<br><span style=\"font-size:10px;color:#c8a000;font-weight:700;\">EMB</span>" : "") + "</td>";
       } else {
         tb += "<td style=\"color:#ddd;\">-</td>";
@@ -3244,10 +3600,12 @@ function renderPreviewWithFilters() {
     tb += "</tr>";
   });
 
-  // Fila total
+  // Fila total (camiones únicos: un camión multi-origen cuenta una sola vez)
+  var totalesPorDia = dates.map(function(_, di) { return totalCamionesUnicos(unicosPorDia[di]); });
+  var totalGeneral = totalesPorDia.reduce(function(a, b) { return a + b; }, 0);
   if (tb) {
     tb += "<tr style='background:#1A1A1A;color:#fff;font-weight:700;'>";
-    tb += "<td colspan='7' style='text-align:right;color:#fff;'>TOTAL</td>";
+    tb += "<td colspan='7' style='text-align:right;color:#fff;'>TOTAL" + (hayCompartidos ? " <span style='font-weight:400;font-size:10.5px;color:#ccc;'>(camiones compartidos contados una vez)</span>" : "") + "</td>";
     for (var di = 0; di < dates.length; di++) {
       tb += "<td style='color:#F5B800;'>" + (totalesPorDia[di] || "-") + "</td>";
     }
@@ -3302,6 +3660,7 @@ function renderProyeccionCosecha(dates, rowMap) {
 
   // Agrupar por (cultivo agrupado, zona) — Soja y Soja No GMO se agrupan
   var pivot = {};
+  var pivotUnicos = {};
   Object.keys(rowMap).forEach(function(k) {
     var row = rowMap[k];
     var cultivo = agruparCultivo(row.cultivo);
@@ -3309,8 +3668,15 @@ function renderProyeccionCosecha(dates, rowMap) {
     var pkey = cultivo + "|||" + zona;
     if (!pivot[pkey]) pivot[pkey] = { cultivo: cultivo, zona: zona, dias: [0,0,0,0] };
     for (var di = 0; di < 4; di++) {
-      if (row.dias[di]) pivot[pkey].dias[di] += row.dias[di].cam;
+      if (row.dias[di]) {
+        acumularCamionesUnicos(pivotUnicos, pkey + "|||" + di, di, row.dias[di].ids);
+        acumularCamionesUnicos(pivotUnicos, "__TOTAL__|||" + di, di, row.dias[di].ids);
+      }
     }
+  });
+  // Un camión multi-origen cuenta en cada zona por la que pasa, pero una sola vez por zona
+  Object.keys(pivot).forEach(function(pkey) {
+    for (var di = 0; di < 4; di++) pivot[pkey].dias[di] = totalCamionesUnicos(pivotUnicos[pkey + "|||" + di]);
   });
 
   // Filtrar combinaciones sin camiones
@@ -3344,8 +3710,9 @@ function renderProyeccionCosecha(dates, rowMap) {
 
   // Construir filas
   var tb = "";
-  var totalesPorDia = [0,0,0,0];
-  var totalGeneral = 0;
+  // Totales sin duplicar camiones que pasan por más de una zona
+  var totalesPorDia = [0,1,2,3].map(function(di) { return totalCamionesUnicos(pivotUnicos["__TOTAL__|||" + di]); });
+  var totalGeneral = totalesPorDia.reduce(function(a, b) { return a + b; }, 0);
   pkeys.forEach(function(k) {
     var r = pivot[k];
     var totalFila = 0;
@@ -3354,11 +3721,9 @@ function renderProyeccionCosecha(dates, rowMap) {
     tb += "<td>" + r.zona + "</td>";
     for (var di = 0; di < 4; di++) {
       var v = r.dias[di];
-      totalesPorDia[di] += v;
       totalFila += v;
       tb += "<td>" + v + "</td>";
     }
-    totalGeneral += totalFila;
     tb += "<td style='font-weight:700;background:#fffbe8;'>" + totalFila + "</td>";
     tb += "</tr>";
   });
@@ -3467,20 +3832,25 @@ function renderMetricas(items, dates, colMap, rowMap) {
   var totalCamiones = 0;
   var diasConPedidos = 0;
 
+  // Conteo sin duplicar camiones multi-origen (cada camión cuenta una vez por día, zona y cultivo)
+  var uDia = {}, uZona = {}, uCultivo = {};
   Object.keys(rowMap).forEach(function(k) {
     var row = rowMap[k];
     for (var di = 0; di < dates.length; di++) {
       var dia = row.dias[di];
       if (dia && dia.cam > 0) {
-        camPorDia[di] += dia.cam;
-        totalCamiones += dia.cam;
-        var z = row.zona || "Sin zona";
-        camPorZona[z] = (camPorZona[z] || 0) + dia.cam;
-        var c = agruparCultivo(row.cultivo);
-        camPorCultivo[c] = (camPorCultivo[c] || 0) + dia.cam;
+        acumularCamionesUnicos(uDia, di, di, dia.ids);
+        acumularCamionesUnicos(uZona, row.zona || "Sin zona", di, dia.ids);
+        acumularCamionesUnicos(uCultivo, agruparCultivo(row.cultivo), di, dia.ids);
       }
     }
   });
+  for (var dk = 0; dk < dates.length; dk++) {
+    camPorDia[dk] = totalCamionesUnicos(uDia[dk]);
+    totalCamiones += camPorDia[dk];
+  }
+  Object.keys(uZona).forEach(function(z) { camPorZona[z] = totalCamionesUnicos(uZona[z]); });
+  Object.keys(uCultivo).forEach(function(c) { camPorCultivo[c] = totalCamionesUnicos(uCultivo[c]); });
   diasConPedidos = camPorDia.filter(function(n){ return n > 0; }).length;
   var promedio = diasConPedidos > 0 ? (totalCamiones / diasConPedidos).toFixed(1) : 0;
   var pico = Math.max.apply(null, camPorDia.concat([0]));
@@ -4316,6 +4686,16 @@ async function cargarAsignacionesUI(showToastFeedback) {
       ASIGNACIONES_CACHE = parsedDedicated.concat(parsedFallback);
     }
 
+    // Orígenes adicionales: se toman del pedido vinculado (el pedido es la fuente de verdad)
+    var origenesPorPedido = {};
+    pedidosReales.forEach(function(p) {
+      var ex = extractPedidoOrigenesExtra(p.fields || {});
+      if (ex.length) origenesPorPedido[String(p.id)] = ex;
+    });
+    ASIGNACIONES_CACHE.forEach(function(a) {
+      a.origenesExtra = (a.pedidoId && origenesPorPedido[String(a.pedidoId)]) || [];
+    });
+
     ASIGNACIONES_CACHE.sort(function(a, b) {
       var fa = a.fecha || "";
       var fb = b.fecha || "";
@@ -4391,6 +4771,15 @@ function limpiarFiltrosLogAsig() {
   renderLogisticaAsignaciones();
 }
 
+function asigPasaPorCampo(a, campo) {
+  if (a.campo === campo) return true;
+  return (a.origenesExtra || []).some(function(o) { return o.campo === campo; });
+}
+
+function asigOrigenesExtraTxt(a) {
+  return (a.origenesExtra || []).map(function(o) { return [o.campo, o.lote, o.zona].join(" "); }).join(" ");
+}
+
 function getAsignacionesFiltradasOperador() {
   var targetOp = getTargetOperador();
   var misPedidosIds = {};
@@ -4421,11 +4810,11 @@ function getAsignacionesFiltradasOperador() {
       pertenece = true;
     }
     if (!pertenece) return false;
-    if (fCampo && a.campo !== fCampo) return false;
+    if (fCampo && !asigPasaPorCampo(a, fCampo)) return false;
     if (fCultivo && a.cultivo !== fCultivo) return false;
     if (fFecha && a.fecha !== fFecha) return false;
     if (fTexto) {
-      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.comentarios].join(" "));
+      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
     }
     return true;
@@ -4441,11 +4830,11 @@ function getAsignacionesFiltradasLogistica() {
 
   return ASIGNACIONES_CACHE.filter(function(a) {
     if (fTransp && a.transportista !== fTransp) return false;
-    if (fCampo && a.campo !== fCampo) return false;
-    if (fZona && a.zona !== fZona) return false;
+    if (fCampo && !asigPasaPorCampo(a, fCampo)) return false;
+    if (fZona && a.zona !== fZona && !(a.origenesExtra || []).some(function(o) { return o.zona === fZona; })) return false;
     if (fFecha && a.fecha !== fFecha) return false;
     if (fTexto) {
-      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.usuarioPedido, a.comentarios].join(" "));
+      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.usuarioPedido, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
     }
     return true;
@@ -4492,7 +4881,8 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
     var ocvVig = aid ? ocvByAsig[aid] : null;
     var isSel = !!(aid && !ocvVig && selMap[aid]);
     var fechaFmt = a.fecha ? fmtDateExcel(a.fecha) : "-";
-    var campoZona = escHtml(a.campo || "Sin campo") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "");
+    var campoZona = escHtml(a.campo || "Sin campo") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "") +
+                    origenesExtraHtml(a.origenesExtra);
     var cultLote = (a.cultivo ? "<span class=\"badge\">" + escHtml(a.cultivo) + "</span>" : "-") +
                    (a.lote ? " <span class=\"pedido-lote\" style=\"font-size:11px;\">Lote " + escHtml(a.lote) + "</span>" : "");
     var horLoc = [a.horario, a.locacion].filter(Boolean).map(escHtml).join(" · ") || "-";
@@ -4769,6 +5159,7 @@ function buildPedidosSlots() {
         embolsar: Boolean(f["Embolsar" + di]),
         camionesPedidos: cam,
         comentarios: comClean,
+        origenesExtra: extractPedidoOrigenesExtra(f),
         asignaciones: []
       };
       slots.push(slot);
@@ -4894,7 +5285,7 @@ function renderPedidosParaAsignar() {
 
     html += "<tr>";
     html += "<td style=\"white-space:nowrap;\">" + escHtml(fmtDateExcel(s.fecha)) + "</td>";
-    html += "<td>" + escHtml(s.campo) + "</td>";
+    html += "<td>" + escHtml(s.campo) + origenesExtraHtml(s.origenesExtra) + "</td>";
     html += "<td><span class=\"badge\">" + escHtml(s.cultivo) + "</span>" +
             (s.lote ? " <span class=\"pedido-lote\" style=\"font-size:11px;\">Lote " + escHtml(s.lote) + "</span>" : "") +
             (s.embolsar ? " <span style=\"font-size:10px;color:#c8a000;font-weight:700;\">EMB</span>" : "") + "</td>";
@@ -5048,7 +5439,8 @@ function abrirModalAsignacionDesdePedido(slotKey) {
   document.getElementById("modalAsigTitle").textContent = "Asignar Camión a Pedido — " + (slot.campo || "");
   document.getElementById("modalAsigSub").textContent =
     "Pedido de " + (slot.usuario || "Operador") + " · Fecha: " + fmtDateExcel(slot.fecha) +
-    " (" + slot.asignaciones.length + "/" + slot.camionesPedidos + " asignados)";
+    " (" + slot.asignaciones.length + "/" + slot.camionesPedidos + " asignados)" +
+    (slot.origenesExtra && slot.origenesExtra.length ? (" · 🔗 También carga en: " + fmtOrigenesExtraTxt(slot.origenesExtra, ", ")) : "");
   document.getElementById("asigFecha").value = slot.fecha || fmtDateKey(new Date());
   document.getElementById("asigZona").value = slot.zona || "";
   poblarCombosModalAsignacion(slot.campo, slot.cultivo, slot.lote, slot.usuario);
@@ -5066,7 +5458,8 @@ function abrirEdicionAsignacion(spId) {
   editingAsignacionSpId = asig.spId;
   currentAsigPedidoId = asig.pedidoId || "";
   document.getElementById("modalAsigTitle").textContent = "Editar Asignación";
-  document.getElementById("modalAsigSub").textContent = "Código: " + (asig.codigo || asig.spId) + " · Todos los campos son opcionales.";
+  document.getElementById("modalAsigSub").textContent = "Código: " + (asig.codigo || asig.spId) + " · Todos los campos son opcionales." +
+    (asig.origenesExtra && asig.origenesExtra.length ? (" · 🔗 También carga en: " + fmtOrigenesExtraTxt(asig.origenesExtra, ", ")) : "");
   document.getElementById("asigFecha").value = asig.fecha || "";
   document.getElementById("asigZona").value = asig.zona || "";
   poblarCombosModalAsignacion(asig.campo, asig.cultivo, asig.lote, asig.usuarioPedido);
@@ -5206,7 +5599,7 @@ async function exportarAsignacionesExcel(modo) {
   }
   var cols = [
     "Fecha", "Transportista", "CUIT Transportista", "Campo", "Zona",
-    "Cultivo", "Lote", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado",
+    "Cultivo", "Lote", "También carga en", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado",
     "Horario", "Locación", "Tara", "Pedido por (Operador)", "Comentarios", "Asignado por"
   ];
   var rows = [cols];
@@ -5219,6 +5612,7 @@ async function exportarAsignacionesExcel(modo) {
       a.zona || "",
       a.cultivo || "",
       a.lote || "",
+      fmtOrigenesExtraTxt(a.origenesExtra, " + "),
       a.chofer || "",
       a.cuitChofer || "",
       a.patente || "",
@@ -5265,7 +5659,7 @@ async function exportarAsignacionesPDF(modo) {
         fmtDateExcel(a.fecha) || "-",
         a.transportista || "-",
         a.cuit || "-",
-        a.campo || "-",
+        (a.campo || "-") + ((a.origenesExtra && a.origenesExtra.length) ? ("\n+ " + fmtOrigenesExtraTxt(a.origenesExtra, "\n+ ")) : ""),
         a.zona || "-",
         [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-",
         a.chofer || "-",
@@ -5376,8 +5770,30 @@ function cloneAsignacionSnapshot(a) {
     horario: String(a.horario || ""),
     locacion: String(a.locacion || ""),
     tara: String(a.tara || ""),
-    comentarios: String(a.comentarios || "")
+    comentarios: String(a.comentarios || ""),
+    origenesExtra: (a.origenesExtra || []).map(function(o) {
+      return { campo: String(o.campo || ""), lote: String(o.lote || ""), zona: String(o.zona || "") };
+    })
   };
+}
+
+// Campos / zonas de una lista de asignaciones u OCV, incluyendo orígenes adicionales
+function camposDeAsignaciones(list) {
+  var arr = [];
+  (list || []).forEach(function(a) {
+    arr.push(a.campo);
+    (a.origenesExtra || []).forEach(function(o) { arr.push(o.campo); });
+  });
+  return uniqNonEmpty(arr);
+}
+
+function zonasDeAsignaciones(list) {
+  var arr = [];
+  (list || []).forEach(function(a) {
+    arr.push(a.zona);
+    (a.origenesExtra || []).forEach(function(o) { arr.push(o.zona); });
+  });
+  return uniqNonEmpty(arr);
 }
 
 function uniqNonEmpty(arr) {
@@ -5701,8 +6117,8 @@ function parseOcvSpItem(spItem) {
     }
   }
 
-  var camposArr = uniqNonEmpty(asignaciones.map(function(a) { return a.campo; }));
-  var zonasArr = uniqNonEmpty(asignaciones.map(function(a) { return a.zona; }));
+  var camposArr = camposDeAsignaciones(asignaciones);
+  var zonasArr = zonasDeAsignaciones(asignaciones);
   var opsArr = uniqNonEmpty(asignaciones.map(function(a) { return a.usuarioPedido; }));
 
   return {
@@ -6192,8 +6608,8 @@ function quitarAsigDePreviewOcv(spId) {
 function renderDialogEmitirOcvPreview() {
   var items = _ocvEmitirState.items || [];
   var estNum = formatOcvNumber(getNextOcvSeq(OCV_CACHE));
-  var campos = uniqNonEmpty(items.map(function(a) { return a.campo; }));
-  var zonas = uniqNonEmpty(items.map(function(a) { return a.zona; }));
+  var campos = camposDeAsignaciones(items);
+  var zonas = zonasDeAsignaciones(items);
   var origenLabel = _ocvEmitirState.modo === "operador" ? "Operador" : "Logística";
 
   var titleEl = document.getElementById("dialogEmitirOcvTitle");
@@ -6228,7 +6644,7 @@ function renderDialogEmitirOcvPreview() {
     var horLoc = [a.horario, a.locacion].filter(Boolean).join(" · ") || "-";
     html += "<tr>";
     html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fmtDateExcel(a.fecha) || "-") + "</td>";
-    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + origenesExtraHtml(a.origenesExtra) + "</td>";
     html += "<td style=\"text-align:left;\">" + escHtml(cultLote) + "</td>";
     html += "<td style=\"text-align:left;\">" + escHtml(a.transportista || "-") + "</td>";
     html += "<td style=\"text-align:left;\">" + escHtml(a.chofer || "-") + "</td>";
@@ -6282,8 +6698,8 @@ async function confirmarEmitirOcv() {
     var nowIso = new Date().toISOString();
     var snapshots = items.map(cloneAsignacionSnapshot);
     var asigIds = snapshots.map(function(s) { return s.spId; }).filter(Boolean);
-    var campos = uniqNonEmpty(snapshots.map(function(s) { return s.campo; }));
-    var zonas = uniqNonEmpty(snapshots.map(function(s) { return s.zona; }));
+    var campos = camposDeAsignaciones(snapshots);
+    var zonas = zonasDeAsignaciones(snapshots);
     var operadores = uniqNonEmpty(snapshots.map(function(s) { return s.usuarioPedido; }));
 
     var newOcv = {
@@ -6500,7 +6916,7 @@ function buildOcvSnapshotTableHtml(asigs) {
     var horLoc = [a.horario, a.locacion].filter(Boolean).map(escHtml).join(" · ") || "-";
     html += "<tr>";
     html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fmtDateExcel(a.fecha) || "-") + "</td>";
-    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "") + "</td>";
+    html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.campo || "-") + (a.zona ? " <span style=\"color:#777;font-weight:400;\">(" + escHtml(a.zona) + ")</span>" : "") + origenesExtraHtml(a.origenesExtra) + "</td>";
     html += "<td style=\"text-align:left;\">" + cultLote + "</td>";
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.transportista || "-") + "</td>";
     html += "<td>" + (a.cuit ? "<span class=\"mono-tag\">" + escHtml(a.cuit) + "</span>" : "-") + "</td>";
@@ -6776,13 +7192,14 @@ async function generarOcvPdf(ocv) {
 
   var head = [["Fecha", "Transportista", "CUIT Transp.", "Campo", "Zona", "Cultivo / Lote", "Chofer", "CUIT Chofer", "Patente", "Acoplado", "Horario / Locación", "Tara", "Comentarios"]];
   var body = asigs.map(function(a) {
+    var exPdf = a.origenesExtra || [];
     return [
       fmtDateExcel(a.fecha) || "-",
       a.transportista || "-",
       a.cuit || "-",
-      a.campo || "-",
-      a.zona || "-",
-      [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-",
+      (a.campo || "-") + exPdf.map(function(o) { return "\n+ " + o.campo; }).join(""),
+      (a.zona || "-") + exPdf.map(function(o) { return "\n" + (o.zona || "-"); }).join(""),
+      ([a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-") + exPdf.map(function(o) { return "\n" + (o.lote ? ("Lote " + o.lote) : "-"); }).join(""),
       a.chofer || "-",
       a.cuitChofer || "-",
       a.patente || "-",
@@ -6853,6 +7270,9 @@ function buildOcvWhatsAppText(ocv) {
   (ocv.asignaciones || []).forEach(function(a, i) {
     var cultLote = [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ");
     lines.push((i + 1) + ". *" + (fmtDateExcel(a.fecha) || "-") + "* · " + (a.campo || "-") + (cultLote ? (" (" + cultLote + ")") : ""));
+    (a.origenesExtra || []).forEach(function(o) {
+      lines.push("   🔗 + " + fmtOrigenTxt(o));
+    });
     if (a.transportista || a.cuit) {
       lines.push("   Transp.: " + (a.transportista || "-") + (a.cuit ? (" (CUIT: " + a.cuit + ")") : ""));
     }
