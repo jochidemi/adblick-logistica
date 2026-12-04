@@ -2149,6 +2149,11 @@ var ROL_VIEWS = {
   "superadmin":    [["operador", "👁 Operador"], ["logistica", "Logística"]]
 };
 
+// Logística, administrador y superadmin pueden crear, editar y eliminar asignaciones de camiones
+function puedeGestionarAsignaciones() {
+  return currentUserRol === "logistica" || esAdminOSuper();
+}
+
 function esAdminOSuper() {
   return currentUserRol === "administrador" || currentUserRol === "superadmin";
 }
@@ -4713,6 +4718,24 @@ function parseAsignacionSpItem(item, sourceListId) {
   };
 }
 
+// JSON de respaldo con sólo los datos (no vacíos) que no tienen columna propia en la lista de asignaciones
+var ASIG_JSON_A_COLUMNA = {
+  pedidoId: "PedidoId", usuarioPedido: "UsuarioPedido", fecha: "Fecha", campo: "Campo", zona: "Zona",
+  cultivo: "Cultivo", lote: "Lote", transportista: "Transportista", cuit: "CUIT", chofer: "Chofer",
+  cuitChofer: "CUITChofer", patente: "Patente", acoplado: "Acoplado", horario: "Horario", locacion: "Locacion",
+  tara: "Tara", comentarios: "Comentarios", asignadoPor: "AsignadoPor", fechaAsignacion: "FechaAsignacion"
+};
+function buildAsigJsonCompacto(asigObj) {
+  var out = {};
+  Object.keys(ASIG_JSON_A_COLUMNA).forEach(function(k) {
+    var col = normStr(ASIG_JSON_A_COLUMNA[k]).replace(/\s+/g, "");
+    var tieneColumna = !!(SP_COLS.asigColMap && SP_COLS.asigColMap[col]);
+    var v = asigObj[k] == null ? "" : String(asigObj[k]);
+    if (!tieneColumna && v) out[k] = v;
+  });
+  return JSON.stringify(out);
+}
+
 function buildAsignacionSpFields(asigObj, isFallbackPedidosList) {
   var jsonStr = JSON.stringify({
     codigo: asigObj.codigo || "",
@@ -4795,7 +4818,15 @@ function buildAsignacionSpFields(asigObj, isFallbackPedidosList) {
     if (hasKnownCols) {
       var spCol = SP_COLS.asigColMap[key];
       if (spCol) {
-        if (canonical === "DatosJSON" && pairs[canonical].length > 250) return;
+        if (canonical === "DatosJSON" && pairs[canonical].length > 250) {
+          // El JSON completo no entra en la columna. En lugar de omitirlo (y dejar un JSON viejo que al
+          // leer "revive" valores borrados), se guarda sólo lo que no tiene columna propia.
+          var compact = buildAsigJsonCompacto(asigObj);
+          if (compact.length > 250) return;
+          fields[spCol] = compact;
+          wroteJsonCol = true;
+          return;
+        }
         fields[spCol] = pairs[canonical];
         if (canonical === "DatosJSON") wroteJsonCol = true;
       }
@@ -5675,8 +5706,9 @@ function abrirModalAsignacionDesdePedido(slotKey) {
 }
 
 function abrirEdicionAsignacion(spId) {
+  if (!puedeGestionarAsignaciones()) { showToast("Solo Logística o administradores pueden editar asignaciones", "error"); return; }
   var asig = ASIGNACIONES_CACHE.find(function(a) { return String(a.spId) === String(spId); });
-  if (!asig) return;
+  if (!asig) { showToast("No se encontró la asignación. Actualizá la lista.", "error"); return; }
   editingAsignacionSpId = asig.spId;
   currentAsigPedidoId = asig.pedidoId || "";
   document.getElementById("modalAsigTitle").textContent = "Editar Asignación";
@@ -5746,6 +5778,21 @@ async function guardarAsignacion() {
       fechaAsignacion: new Date().toLocaleDateString("es-AR")
     };
 
+    if (!puedeGestionarAsignaciones()) throw new Error("solo Logística o administradores pueden guardar asignaciones");
+    if (editingAsignacionSpId && !existing) throw new Error("no se encontró la asignación a editar. Actualizá la lista e intentá de nuevo.");
+
+    // Si la asignación ya está en una OCV vigente, la OCV conserva los datos anteriores: avisar
+    if (existing && asignacionCambio(existing, asigObj)) {
+      var ocvVig = null;
+      try { ocvVig = await buscarOcvVigenteDeAsignacion(existing.spId); } catch (eOcv) { console.warn("No se pudo verificar OCV:", eOcv); }
+      if (ocvVig) {
+        var seguir = confirm("Esta asignación ya está incluida en la OCV vigente " + ocvVig.numero + ".\n\n" +
+          "La OCV emitida conserva los datos anteriores (chofer, patente, etc.) y NO se actualiza sola.\n" +
+          "Después de guardar, anulá esa OCV y emití una nueva con los datos correctos.\n\n¿Guardar los cambios de todos modos?");
+        if (!seguir) { btn.disabled = false; btn.textContent = "Guardar asignación"; return; }
+      }
+    }
+
     await spWriteAsignacionWithRetry(targetListId, editingAsignacionSpId, asigObj);
     showToast(editingAsignacionSpId ? "Asignación actualizada" : "Asignación guardada en SharePoint", "success");
     cerrarModalAsignacion();
@@ -5758,11 +5805,60 @@ async function guardarAsignacion() {
   btn.textContent = "Guardar asignación";
 }
 
+// Campos que, si cambian, dejan desactualizada una OCV ya emitida
+var ASIG_CAMPOS_COMPARABLES = ["fecha", "campo", "zona", "cultivo", "lote", "usuarioPedido", "transportista", "cuit",
+  "chofer", "cuitChofer", "patente", "acoplado", "horario", "locacion", "tara", "comentarios"];
+
+function asignacionCambio(antes, despues) {
+  return ASIG_CAMPOS_COMPARABLES.some(function(k) {
+    return String(antes[k] || "").trim() !== String(despues[k] || "").trim();
+  });
+}
+
+// Lectura en vivo de OCVs: devuelve la OCV vigente que incluye la asignación, o null
+async function buscarOcvVigenteDeAsignacion(spId) {
+  var fuente = await cargarOcvsDesdeFuente(false);
+  var ocvs = (fuente && fuente.ocvs) || [];
+  OCV_CACHE = ocvs;
+  for (var i = 0; i < ocvs.length; i++) {
+    var o = ocvs[i];
+    if (o.estado !== "Vigente") continue;
+    if ((o.asignacionesIds || []).map(String).indexOf(String(spId)) !== -1) return o;
+  }
+  return null;
+}
+
 async function eliminarAsignacion(spId) {
-  if (!confirm("¿Eliminar esta asignación? Esta acción no se puede deshacer.")) return;
+  if (!puedeGestionarAsignaciones()) { showToast("Solo Logística o administradores pueden eliminar asignaciones", "error"); return; }
+  var existing = ASIGNACIONES_CACHE.find(function(a){ return String(a.spId) === String(spId); });
+  if (!existing || !existing._listId) {
+    // Sin la lista de origen no se borra nada, para no eliminar por error un ítem de otra lista con el mismo ID
+    showToast("No se encontró la asignación. Actualizá la lista e intentá de nuevo.", "error");
+    return;
+  }
+  // No permitir eliminar un camión que figura en una OCV vigente (quedaría una orden de carga válida sin asignación)
   try {
-    var existing = ASIGNACIONES_CACHE.find(function(a){ return String(a.spId) === String(spId); });
-    var listId = (existing && existing._listId) || (await ensureAsignacionesList(false)) || CONFIG.sharepointListId;
+    var ocvVig = await buscarOcvVigenteDeAsignacion(spId);
+    if (ocvVig) {
+      alert("No se puede eliminar: esta asignación está incluida en la OCV vigente " + ocvVig.numero + ".\n\n" +
+            "Primero anulá esa OCV (pestaña OCV) y después eliminá la asignación.");
+      renderLogisticaAsignaciones();
+      return;
+    }
+  } catch (eOcv) {
+    showToast("No se pudieron verificar las OCV de la asignación. Probá de nuevo en un momento.", "error");
+    return;
+  }
+  var detalle = [
+    existing.fecha ? fmtDateExcel(existing.fecha) : "",
+    existing.campo || "",
+    existing.chofer || "",
+    existing.patente || ""
+  ].filter(Boolean).join(" · ");
+  if (!confirm("¿Eliminar esta asignación?\n\n" + (detalle || ("Código " + (existing.codigo || spId))) +
+               "\n\nEl pedido del operador va a quedar con un camión asignado menos. Esta acción no se puede deshacer.")) return;
+  try {
+    var listId = existing._listId;
     var r = await fetch(
       "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + listId + "/items/" + spId,
       { method: "DELETE", headers: { Authorization: "Bearer " + graphToken } }
