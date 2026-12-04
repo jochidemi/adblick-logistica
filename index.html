@@ -1128,6 +1128,13 @@ dialog.ocv-dialog::backdrop {
               <label for="logOcvFiltTexto">Buscar (N° OCV / Chofer / Patente / Transp. / Emisor)</label>
               <input type="text" id="logOcvFiltTexto" placeholder="Ej: OCV-0001, chofer, patente..." oninput="renderOcvHistorial('logistica')">
             </div>
+            <div class="field" style="flex:0.8;min-width:140px;">
+              <label for="logOcvAgrupar">Agrupar por</label>
+              <select id="logOcvAgrupar" onchange="renderOcvHistorial('logistica')">
+                <option value="">Sin agrupar</option>
+                <option value="transportista">Transportista</option>
+              </select>
+            </div>
             <button class="btn btn-secondary" style="font-size:11px;padding:7px 12px;" onclick="limpiarFiltrosOcv('logistica')">Limpiar</button>
           </div>
         </div>
@@ -8118,11 +8125,74 @@ function renderOcvHistorial(modo) {
     return;
   }
 
+  var agrupar = (document.getElementById(prefix + "Agrupar") || {}).value || "";
+  if (agrupar === "transportista") {
+    container.innerHTML = buildOcvGruposTransportistaHtml(filtered);
+    return;
+  }
   var html = "";
   filtered.forEach(function(o, idx) {
+    html += buildOcvCardHtml(o, idx < 3);
+  });
+
+  container.innerHTML = html;
+}
+
+// Transportista(s) de una orden (las OCV viejas pueden tener más de uno)
+function transportistasDeOrden(o) {
+  return uniqNonEmpty((o.asignaciones || []).map(function(a) { return String(a.transportista || "").trim(); }));
+}
+
+function buildOcvGruposTransportistaHtml(list) {
+  var grupos = {};
+  list.forEach(function(o) {
+    var ts = transportistasDeOrden(o);
+    var label = ts.length ? ts.join(" / ") : "Sin transportista";
+    var key = normStr(label);
+    if (!grupos[key]) {
+      var cuits = uniqNonEmpty((o.asignaciones || []).map(function(a) { return String(a.cuit || "").trim(); }));
+      grupos[key] = { label: label, cuit: ts.length === 1 ? (cuits[0] || "") : "", ordenes: [] };
+    }
+    grupos[key].ordenes.push(o);
+  });
+  var keys = Object.keys(grupos).sort(function(a, b) { return grupos[a].label.localeCompare(grupos[b].label, "es"); });
+  var html = "";
+  keys.forEach(function(k) {
+    var g = grupos[k];
+    var vig = g.ordenes.filter(function(o) { return o.estado === "Vigente"; });
+    var nCam = g.ordenes.reduce(function(acc, o) { return acc + (o.cantidadCamiones || 0); }, 0);
+    html += "<div class=\"group-block\">";
+    html += "<div class=\"group-header primary-group\">";
+    html += "<div class=\"group-title\">🚛 " + escHtml(g.label) +
+            (g.cuit ? " <span class=\"group-sub\" style=\"font-family:Consolas,monospace;\">(CUIT: " + escHtml(g.cuit) + ")</span>" : "") + "</div>";
+    html += "<div class=\"ocv-header-actions\">";
+    html += "<span class=\"badge\">" + g.ordenes.length + " " + (g.ordenes.length === 1 ? "orden" : "órdenes") + " · " + nCam + " " + (nCam === 1 ? "camión" : "camiones") + "</span>";
+    if (vig.length) {
+      html += "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:4px 10px;font-size:11px;\" title=\"Un solo PDF con las órdenes vigentes de este transportista (según los filtros)\" onclick=\"descargarPdfOrdenesPorId(" +
+              escHtml(JSON.stringify(vig.map(function(o) { return String(o.spId); }))) + "," + escHtml(JSON.stringify(g.label)) + ")\">📄 PDF " + (vig.length === 1 ? "1 orden" : ("de las " + vig.length + " órdenes")) + "</button>";
+    }
+    html += "</div>";
+    html += "</div>";
+    g.ordenes.forEach(function(o) { html += buildOcvCardHtml(o, false); });
+    html += "</div>";
+  });
+  return html;
+}
+
+function descargarPdfOrdenesPorId(ocvSpIds, etiqueta) {
+  var ids = (ocvSpIds || []).map(String);
+  var ocvs = (OCV_CACHE || []).filter(function(o) { return ids.indexOf(String(o.spId)) !== -1; });
+  if (!ocvs.length) { showToast("No se encontraron las órdenes. Actualizá la lista.", "error"); return; }
+  ocvs.sort(function(x, y) { return (x.numeroSecuencial || 0) - (y.numeroSecuencial || 0); });
+  var slug = String(etiqueta || "ordenes").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "ordenes";
+  generarPdfOrdenes(ocvs, "Ordenes_Carga_" + slug + "_" + fmtDateKey(new Date()) + ".pdf");
+}
+
+function buildOcvCardHtml(o, abierta) {
+  var html = "";
     var isVig = o.estado === "Vigente";
     var canAnular = puedeAnularOcv(o);
-    html += "<details class=\"group-block" + (isVig ? "" : " ocv-card-anulada") + "\"" + (idx < 3 ? " open" : "") + ">";
+    html += "<details class=\"group-block" + (isVig ? "" : " ocv-card-anulada") + "\"" + (abierta ? " open" : "") + ">";
     html += "<summary class=\"group-header\">";
     html += "<div class=\"group-title\">";
     html += "<span class=\"ocv-num-chip\">" + escHtml(o.numero) + "</span>";
@@ -8151,9 +8221,7 @@ function renderOcvHistorial(modo) {
     });
     html += buildOcvSnapshotTableHtml(o.asignaciones);
     html += "</details>";
-  });
-
-  container.innerHTML = html;
+  return html;
 }
 
 // ── LOGO + GENERACIÓN FORMAL DE PDF DE LA OCV ──
