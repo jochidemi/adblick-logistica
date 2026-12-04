@@ -295,6 +295,37 @@ details.group-block:not([open])::details-content {
 .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--gray); padding: 4px 8px; }
 .modal-close:hover { color: var(--dark); }
 
+/* LLEGADA Y CARGA DEL CAMIÓN ASIGNADO */
+.th-evento, .td-evento { border-left: 2px solid #e6e6e6; }
+.td-evento { min-width: 190px; text-align: left; }
+.evt-box { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.evt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.evt-badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+.evt-pend { background: #f0f0f0; color: #777; }
+.evt-llego { background: #e4efff; color: #1d4f91; }
+.evt-ok { background: #e3f4e8; color: #1b6e3a; }
+.evt-origen { font-size: 11px; color: #555; }
+.evt-origen.evt-difiere { color: #9a5b00; font-weight: 700; }
+.evt-btn { padding: 4px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; border-radius: 6px; }
+.evt-btn-llegada { background: #fff; color: #1d4f91; border: 1.5px solid #1d4f91; }
+.evt-btn-llegada:hover { background: #e4efff; }
+.evt-btn-carga { background: #1b6e3a; color: #fff; border: 1.5px solid #1b6e3a; }
+.evt-btn-carga:hover { background: #155a2f; }
+.evt-link { background: none; border: none; padding: 0 2px; font-size: 11px; color: #1d4f91; text-decoration: underline; cursor: pointer; }
+.carga-sub { font-size: 13px; color: #555; margin: -12px 0 12px; }
+.carga-label { font-size: 12px; font-weight: 700; color: var(--dark); margin-bottom: 6px; }
+.carga-hint { font-weight: 400; color: #777; }
+.carga-previsto { background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 8px 10px; }
+.carga-chip { display: inline-block; font-size: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 2px 8px; margin: 2px 2px 2px 0; }
+.carga-meta { font-size: 11.5px; color: #1b6e3a; margin-top: 8px; }
+.carga-table { width: 100%; border-collapse: collapse; }
+.carga-table th { font-size: 11px; color: #777; text-align: left; padding: 4px; font-weight: 600; }
+.carga-table td { padding: 4px; }
+.carga-table select { width: 100%; padding: 6px; font-size: 13px; }
+.carga-total { font-size: 13px; font-weight: 700; margin-top: 8px; color: var(--dark); }
+.carga-nota { font-size: 11.5px; color: #777; margin-top: 8px; }
+.carga-errores { color: #b00020; font-size: 12.5px; font-weight: 600; margin-top: 8px; }
+
 .toast {
   position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 400px; margin: 0 auto;
   padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--white);
@@ -485,6 +516,9 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
   border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 12px; line-height: 1.4;
 }
 .albor-preload-warn.open { display: flex; }
+.albor-carga-info { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: #eef6ff; border: 1px solid #b9d4f5; color: #1d3f6b; font-size: 12.5px; line-height: 1.5; }
+.albor-carga-info.open { display: block; }
+.albor-carga-info code { background: #fff; border: 1px solid #d5e3f5; border-radius: 4px; padding: 0 4px; }
 .albor-preload-warn-head {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
 }
@@ -1351,6 +1385,7 @@ dialog.ocv-dialog::backdrop {
                 </div>
                 <div class="albor-chips" id="alborPreloadWarnChips"></div>
               </div>
+              <div class="albor-carga-info" id="alborCargaInfo" role="status"></div>
             </fieldset>
 
             <fieldset class="albor-section">
@@ -1694,6 +1729,24 @@ dialog.ocv-dialog::backdrop {
       </div>
     </div>
     <div id="alborAsigListContainer" style="max-height:420px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR CARGA (OPERADOR) / DETALLE DE CARGA (LOGÍSTICA) -->
+<div class="modal-overlay" id="modalCargaOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title" id="modalCargaTitle">Confirmar carga</div>
+      <button class="modal-close" onclick="cerrarModalCarga()" aria-label="Cerrar">&#x2715;</button>
+    </div>
+    <div id="modalCargaContent"></div>
+    <div class="actions" style="justify-content:space-between;margin-top:14px;">
+      <button class="btn btn-danger" id="btnQuitarCarga" style="display:none;" onclick="quitarConfirmacionCarga()">Quitar confirmación</button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button class="btn btn-secondary" onclick="cerrarModalCarga()">Cerrar</button>
+        <button class="btn btn-primary" id="btnGuardarCarga" onclick="guardarConfirmacionCarga()">Confirmar carga</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -4521,7 +4574,10 @@ var ASIG_DESIRED_COLS = [
   { name: "Comentarios", multiline: true },
   { name: "AsignadoPor", multiline: false },
   { name: "FechaAsignacion", multiline: false },
-  { name: "DatosJSON", multiline: true }
+  { name: "DatosJSON", multiline: true },
+  // Eventos registrados por el operador (JSON). Logística no los escribe al editar la asignación.
+  { name: "EventoLlegada", multiline: true },
+  { name: "EventoCarga", multiline: true }
 ];
 
 async function ensureAsignacionesList(autoCreate) {
@@ -4714,8 +4770,21 @@ function parseAsignacionSpItem(item, sourceListId) {
     tara: pick("Tara", "tara"),
     comentarios: rawCom || (jsonBackup.comentarios ? String(jsonBackup.comentarios).trim() : ""),
     asignadoPor: pick("AsignadoPor", "asignadoPor"),
-    fechaAsignacion: pick("FechaAsignacion", "fechaAsignacion")
+    fechaAsignacion: pick("FechaAsignacion", "fechaAsignacion"),
+    llegada: parseEventoAsignacion(getAsigField(f, "EventoLlegada")),
+    carga: parseEventoAsignacion(getAsigField(f, "EventoCarga"))
   };
+}
+
+// Evento guardado como JSON en EventoLlegada / EventoCarga. Devuelve null si no hay evento válido.
+function parseEventoAsignacion(raw) {
+  if (!raw) return null;
+  try {
+    var o = JSON.parse(String(raw));
+    if (!o || typeof o !== "object" || !o.fecha) return null;
+    if (o.origenes && !Array.isArray(o.origenes)) o.origenes = [];
+    return o;
+  } catch (e) { return null; }
 }
 
 // JSON de respaldo con sólo los datos (no vacíos) que no tienen columna propia en la lista de asignaciones
@@ -5094,8 +5163,12 @@ function getAsignacionesFiltradasLogistica() {
   });
 }
 
-function buildAsignacionesTableHtml(rows, isLogistica) {
+function buildAsignacionesTableHtml(rows, isLogistica, opts) {
   var modo = isLogistica ? "logistica" : "operador";
+  // Vista operador: se ocultan Campo (ya figura en el agrupador), CUIT transportista y CUIT chofer.
+  // Si el operador agrupa por otro criterio, el campo se muestra debajo del cultivo para no perderlo.
+  var esOperador = !isLogistica;
+  var mostrarCampoEnCultivo = esOperador && !!(opts && opts.mostrarCampo);
   var selMap = OCV_SELECTED_IDS[modo] || {};
   var ocvByAsig = buildAsigOcvVigenteMap();
   var pendingIds = [];
@@ -5107,18 +5180,18 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
   var pendingIdsAttr = escHtml(pendingIds.join(","));
 
   var html = "<div class=\"table-wrapper\"><table class=\"pedidos-table\"><thead><tr>";
-  html += "<th style=\"width:32px;text-align:center;padding:8px 6px;\">" +
+  html += "<th style=\"width:32px;text-align:center;padding:8px 6px;\" title=\"Selección para emitir OCV\">" +
           "<input type=\"checkbox\" class=\"ocv-chk\" aria-label=\"Seleccionar asignaciones sin OCV\"" +
           (pendingIds.length === 0 ? " disabled title=\"Todas ya tienen OCV vigente\"" : (allPendingSelected ? " checked" : "") + " title=\"Seleccionar / deseleccionar pendientes de OCV\"") +
           " onchange=\"toggleOcvSelGroup('" + modo + "','" + pendingIdsAttr + "',this.checked)\">" +
           "</th>";
   html += "<th style=\"text-align:left;\">Fecha</th>";
-  html += "<th style=\"text-align:left;\">Campo / Zona</th>";
+  if (!esOperador) html += "<th style=\"text-align:left;\">Campo / Zona</th>";
   html += "<th style=\"text-align:left;\">Cultivo / Lote</th>";
   html += "<th style=\"text-align:left;\">Transportista</th>";
-  html += "<th>CUIT Transp.</th>";
+  if (!esOperador) html += "<th>CUIT Transp.</th>";
   html += "<th style=\"text-align:left;\">Chofer</th>";
-  html += "<th>CUIT Chofer</th>";
+  if (!esOperador) html += "<th>CUIT Chofer</th>";
   html += "<th>Patente Chasis</th>";
   html += "<th>Acoplado</th>";
   html += "<th>Horario / Locación</th>";
@@ -5126,6 +5199,7 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
   if (isLogistica) html += "<th>Pedido por</th>";
   html += "<th style=\"text-align:left;\">Comentarios</th>";
   html += "<th>OCV</th>";
+  html += "<th class=\"th-evento\" style=\"text-align:left;\">" + (esOperador ? "Llegada y carga" : "Llegada / Carga") + "</th>";
   if (isLogistica) html += "<th>Acciones</th>";
   html += "</tr></thead><tbody>";
 
@@ -5138,21 +5212,25 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
                     origenesExtraHtml(a.origenesExtra);
     var cultLote = (a.cultivo ? "<span class=\"badge\">" + escHtml(a.cultivo) + "</span>" : "-") +
                    (a.lote ? " <span class=\"pedido-lote\" style=\"font-size:11px;\">Lote " + escHtml(a.lote) + "</span>" : "");
+    if (esOperador) {
+      if (mostrarCampoEnCultivo && a.campo) cultLote += "<div style=\"font-size:11px;color:#555;margin-top:3px;font-weight:600;\">" + escHtml(a.campo) + "</div>";
+      cultLote += origenesExtraHtml(a.origenesExtra);
+    }
     var horLoc = [a.horario, a.locacion].filter(Boolean).map(escHtml).join(" · ") || "-";
 
     html += "<tr>";
     html += "<td style=\"width:32px;text-align:center;padding:8px 6px;\">" +
-            "<input type=\"checkbox\" class=\"ocv-chk\" aria-label=\"Seleccionar asignación\"" +
-            (ocvVig ? (" disabled title=\"Ya incluida en " + escHtml(ocvVig.numero) + ". Anulá esa OCV para re-emitir.\"") : (isSel ? " checked" : "")) +
+            "<input type=\"checkbox\" class=\"ocv-chk\" aria-label=\"Seleccionar asignación para OCV\"" +
+            (ocvVig ? (" disabled title=\"Ya incluida en " + escHtml(ocvVig.numero) + ". Anulá esa OCV para re-emitir.\"") : ((isSel ? " checked" : "") + " title=\"Seleccionar para emitir OCV\"")) +
             " onchange=\"toggleOcvSelRow('" + modo + "','" + escHtml(aid) + "',this.checked)\">" +
             "</td>";
     html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fechaFmt) + "</td>";
-    html += "<td style=\"text-align:left;font-weight:600;\">" + campoZona + "</td>";
+    if (!esOperador) html += "<td style=\"text-align:left;font-weight:600;\">" + campoZona + "</td>";
     html += "<td style=\"text-align:left;\">" + cultLote + "</td>";
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.transportista || "-") + "</td>";
-    html += "<td>" + (a.cuit ? "<span class=\"mono-tag\">" + escHtml(a.cuit) + "</span>" : "-") + "</td>";
+    if (!esOperador) html += "<td>" + (a.cuit ? "<span class=\"mono-tag\">" + escHtml(a.cuit) + "</span>" : "-") + "</td>";
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.chofer || "-") + "</td>";
-    html += "<td>" + (a.cuitChofer ? "<span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "-") + "</td>";
+    if (!esOperador) html += "<td>" + (a.cuitChofer ? "<span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "-") + "</td>";
     html += "<td>" + (a.patente ? "<span class=\"mono-tag\">" + escHtml(a.patente) + "</span>" : "-") + "</td>";
     html += "<td>" + (a.acoplado ? "<span class=\"mono-tag\">" + escHtml(a.acoplado) + "</span>" : "-") + "</td>";
     html += "<td style=\"font-size:11.5px;\">" + horLoc + "</td>";
@@ -5168,6 +5246,7 @@ function buildAsignacionesTableHtml(rows, isLogistica) {
               "<button type=\"button\" class=\"btn btn-dark\" style=\"padding:3px 8px;font-size:10.5px;\" title=\"Emitir OCV individual para este camión\" onclick=\"abrirModalEmitirOcv('" + modo + "',['" + escHtml(aid) + "'])\">+ OCV</button>" +
               "</td>";
     }
+    html += "<td class=\"td-evento\">" + buildEventosAsignacionHtml(a, esOperador) + "</td>";
     if (isLogistica) {
       html += "<td style=\"white-space:nowrap;\">" +
               "<button class=\"btn btn-edit\" style=\"padding:4px 9px;font-size:11px;margin-right:4px;\" onclick=\"abrirEdicionAsignacion('" + escHtml(a.spId) + "')\">Editar</button>" +
@@ -5195,7 +5274,7 @@ function renderOperadorAsignaciones() {
   var ocvByAsig = buildAsigOcvVigenteMap();
   var groupMode = (document.getElementById("opAsigGroup") || {}).value || "campo";
   if (groupMode === "none") {
-    container.innerHTML = "<div class=\"card\" style=\"padding:0;overflow:hidden;\">" + buildAsignacionesTableHtml(list, false) + "</div>";
+    container.innerHTML = "<div class=\"card\" style=\"padding:0;overflow:hidden;\">" + buildAsignacionesTableHtml(list, false, { mostrarCampo: true }) + "</div>";
     return;
   }
 
@@ -5240,7 +5319,7 @@ function renderOperadorAsignaciones() {
     }
     html += "</div>";
     html += "</div>";
-    html += buildAsignacionesTableHtml(g.rows, false);
+    html += buildAsignacionesTableHtml(g.rows, false, { mostrarCampo: groupMode !== "campo" });
     html += "</div>";
   });
 
@@ -5856,6 +5935,8 @@ async function eliminarAsignacion(spId) {
     existing.patente || ""
   ].filter(Boolean).join(" · ");
   if (!confirm("¿Eliminar esta asignación?\n\n" + (detalle || ("Código " + (existing.codigo || spId))) +
+               (existing.carga ? "\n\n⚠ Producción ya confirmó la carga de este camión; ese registro también se elimina." :
+                (existing.llegada ? "\n\n⚠ El operador ya registró la llegada de este camión." : "")) +
                "\n\nEl pedido del operador va a quedar con un camión asignado menos. Esta acción no se puede deshacer.")) return;
   try {
     var listId = existing._listId;
@@ -5871,6 +5952,454 @@ async function eliminarAsignacion(spId) {
     }
   } catch (e) {
     showToast("Error al eliminar: " + e.message, "error");
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EVENTOS DEL CAMIÓN ASIGNADO: LLEGADA Y CONFIRMACIÓN DE CARGA (OPERADOR)
+// Se guardan como JSON en las columnas EventoLlegada / EventoCarga de Asignaciones_Camiones.
+// Son informativos: no bloquean la emisión de OCV ni la carta de porte.
+//   EventoLlegada: { fecha: ISO, por, automatica? }
+//   EventoCarga:   { fecha: ISO, por, kgTotal: n|null, kgParcial: bool,
+//                    origenes: [{ campo, lote, kg: n|null }], previsto: { campo, lote, cultivo }, obs, primeraConfirmacion? }
+// ═══════════════════════════════════════════════════════════════════════════
+var KG_MAX_CAMION = 80000;
+var _cargaModal = null;
+
+function puedeRegistrarEventosCarga() {
+  return currentUserRol === "operador" || esAdminOSuper();
+}
+
+function fmtEventoHora(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" }) + " " +
+         d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtKg(n) {
+  if (n == null || n === "" || isNaN(Number(n))) return "";
+  return Number(n).toLocaleString("es-AR") + " kg";
+}
+
+// "30.000", "30000", "30 000" -> 30000 ; "" -> null ; inválido -> NaN
+function parseKgInput(v) {
+  var s = String(v == null ? "" : v).trim();
+  if (!s) return null;
+  s = s.replace(/[.\s]/g, "");
+  if (!/^\d+$/.test(s)) return NaN;
+  return parseInt(s, 10);
+}
+
+// Normaliza y valida las filas de origen de la carga. No accede al DOM (se puede testear).
+function validarOrigenesCarga(rows) {
+  var errores = [];
+  var origenes = [];
+  var vistos = {};
+  (rows || []).forEach(function(r, idx) {
+    var campo = String((r && r.campo) || "").trim();
+    var lote = String((r && r.lote) || "").trim();
+    var kgRaw = r ? r.kg : "";
+    var vacia = !campo && !lote && (kgRaw == null || String(kgRaw).trim() === "");
+    if (vacia) return;
+    var n = idx + 1;
+    if (!campo) errores.push("Fila " + n + ": elegí el campo de origen.");
+    var kg = parseKgInput(kgRaw);
+    if (kg !== null && (isNaN(kg) || kg <= 0 || kg > KG_MAX_CAMION)) {
+      errores.push("Fila " + n + ": los kg deben ser un número entero entre 1 y " + KG_MAX_CAMION.toLocaleString("es-AR") + ".");
+      kg = null;
+    }
+    var key = normStr(campo) + "|" + normStr(lote);
+    if (campo && vistos[key]) errores.push("Fila " + n + ": " + campo + (lote ? (" · Lote " + lote) : " (sin lote)") + " está repetido.");
+    vistos[key] = true;
+    origenes.push({ campo: campo, lote: lote, kg: kg });
+  });
+  if (!origenes.length) errores.push("Indicá al menos un origen (campo y, si corresponde, lote).");
+  var conKg = origenes.filter(function(o) { return o.kg != null; });
+  var kgTotal = conKg.length ? conKg.reduce(function(s, o) { return s + o.kg; }, 0) : null;
+  if (kgTotal != null && kgTotal > KG_MAX_CAMION) errores.push("El total (" + fmtKg(kgTotal) + ") supera lo que puede cargar un camión.");
+  return {
+    ok: errores.length === 0,
+    errores: errores,
+    origenes: origenes,
+    kgTotal: kgTotal,
+    kgParcial: conKg.length > 0 && conKg.length < origenes.length
+  };
+}
+
+// ¿El origen confirmado difiere de lo previsto en el pedido?
+function cargaDifiereDePrevisto(carga, a) {
+  if (!carga || !carga.origenes || !carga.origenes.length) return false;
+  if (carga.origenes.length > 1) return true;
+  var o = carga.origenes[0];
+  return normStr(o.campo) !== normStr(a.campo) || normStr(o.lote) !== normStr(a.lote);
+}
+
+function resumenOrigenCarga(carga, a) {
+  if (!carga || !carga.origenes || !carga.origenes.length) return "";
+  if (carga.origenes.length > 1) {
+    var campos = uniqNonEmpty(carga.origenes.map(function(o) { return o.campo; }));
+    return carga.origenes.length + " lotes" + (campos.length > 1 ? (" en " + campos.length + " campos") : "");
+  }
+  var o = carga.origenes[0];
+  var txt = o.lote ? ("Lote " + o.lote) : "Sin lote";
+  if (normStr(o.campo) !== normStr(a.campo)) txt = o.campo + " · " + txt;
+  return txt;
+}
+
+function buildEventosAsignacionHtml(a, esOperador) {
+  var id = escHtml(String(a.spId || ""));
+  var puede = esOperador && puedeRegistrarEventosCarga();
+  var html = "<div class=\"evt-box\">";
+  // Llegada
+  html += "<div class=\"evt-line\">";
+  if (a.llegada) {
+    html += "<span class=\"evt-badge evt-llego\" title=\"Registrado por " + escHtml(a.llegada.por || "-") + (a.llegada.automatica ? " al confirmar la carga" : "") + "\">🚛 Llegó · " + escHtml(fmtEventoHora(a.llegada.fecha)) + "</span>";
+    if (puede && !a.carga) html += "<button type=\"button\" class=\"evt-link\" onclick=\"deshacerLlegadaCamion('" + id + "')\" title=\"Quitar la marca de llegada\">deshacer</button>";
+  } else if (puede) {
+    html += "<button type=\"button\" class=\"btn evt-btn evt-btn-llegada\" onclick=\"marcarLlegadaCamion('" + id + "')\">🚛 Llegó el camión</button>";
+  } else {
+    html += "<span class=\"evt-badge evt-pend\">⏳ Sin llegada</span>";
+  }
+  html += "</div>";
+  // Carga
+  html += "<div class=\"evt-line\">";
+  if (a.carga) {
+    var kgTxt = a.carga.kgTotal != null ? ((a.carga.kgParcial ? "≥ " : "") + fmtKg(a.carga.kgTotal)) : "sin kg";
+    var origTxt = resumenOrigenCarga(a.carga, a);
+    var difiere = cargaDifiereDePrevisto(a.carga, a);
+    html += "<span class=\"evt-badge evt-ok\" title=\"Confirmada por " + escHtml(a.carga.por || "-") + " el " + escHtml(fmtEventoHora(a.carga.fecha)) + "\">✅ Carga confirmada · " + escHtml(kgTxt) + "</span>";
+    if (origTxt) html += "<span class=\"evt-origen" + (difiere ? " evt-difiere" : "") + "\"" + (difiere ? " title=\"El origen real difiere de lo previsto en el pedido\"" : "") + ">" + (difiere ? "⚠ " : "") + escHtml(origTxt) + "</span>";
+    html += "<button type=\"button\" class=\"evt-link\" onclick=\"abrirModalConfirmarCarga('" + id + "'," + (puede ? "false" : "true") + ")\">" + (puede ? "ver / editar" : "ver detalle") + "</button>";
+  } else if (puede) {
+    html += "<button type=\"button\" class=\"btn evt-btn evt-btn-carga\" onclick=\"abrirModalConfirmarCarga('" + id + "',false)\">📦 Confirmar carga</button>";
+  } else {
+    html += "<span class=\"evt-badge evt-pend\">Carga sin confirmar</span>";
+  }
+  html += "</div></div>";
+  return html;
+}
+
+// ── Persistencia ──
+function getAsigEventoCol(canonical) {
+  var key = normStr(canonical).replace(/\s+/g, "");
+  return (SP_COLS.asigColMap && SP_COLS.asigColMap[key]) || "";
+}
+
+async function asegurarColumnasEventos(listId) {
+  if (getAsigEventoCol("EventoLlegada") && getAsigEventoCol("EventoCarga")) return true;
+  await ensureAsignacionesColumns(listId, true);
+  return Boolean(getAsigEventoCol("EventoLlegada") && getAsigEventoCol("EventoCarga"));
+}
+
+function validarListaEventos(asig) {
+  if (!asig) throw new Error("no se encontró la asignación. Actualizá la lista.");
+  if (!CONFIG.asignacionesListId || asig._listId !== CONFIG.asignacionesListId) {
+    throw new Error("esta asignación está guardada en el respaldo de la lista de pedidos; para registrar llegada o carga se necesita la lista " + (CONFIG.asignacionesListName || "Asignaciones_Camiones") + ".");
+  }
+}
+
+// Relee la asignación desde SharePoint (evita trabajar con datos viejos si otro usuario la cambió)
+async function leerAsignacionFresca(asig) {
+  var r = await fetch(
+    "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + asig._listId + "/items/" + asig.spId + "?$expand=fields",
+    { headers: { Authorization: "Bearer " + graphToken } }
+  );
+  if (r.status === 404) throw new Error("la asignación ya no existe (puede que Logística la haya eliminado). Actualizá la lista.");
+  if (!r.ok) throw new Error("HTTP " + r.status + " al leer la asignación");
+  var fresh = parseAsignacionSpItem(await r.json(), asig._listId);
+  fresh.origenesExtra = asig.origenesExtra || [];
+  return fresh;
+}
+
+// Escribe SÓLO las columnas de eventos indicadas (null = borrar el evento)
+async function guardarEventosAsignacion(asig, eventos) {
+  validarListaEventos(asig);
+  var ok = await asegurarColumnasEventos(asig._listId);
+  if (!ok) throw new Error("no existen las columnas EventoLlegada / EventoCarga en SharePoint y no se pudieron crear. Pedile a un administrador que las agregue (texto multilínea).");
+  var fields = {};
+  Object.keys(eventos).forEach(function(canonical) {
+    var v = eventos[canonical];
+    fields[getAsigEventoCol(canonical)] = v ? JSON.stringify(v) : "";
+  });
+  var r = await fetch(
+    "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + asig._listId + "/items/" + asig.spId + "/fields",
+    { method: "PATCH", headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" }, body: JSON.stringify(fields) }
+  );
+  if (!r.ok) {
+    var eb = await r.json().catch(function() { return {}; });
+    throw new Error((eb.error && eb.error.message) || ("HTTP " + r.status));
+  }
+}
+
+function actualizarAsignacionEnCache(fresh) {
+  for (var i = 0; i < ASIGNACIONES_CACHE.length; i++) {
+    if (String(ASIGNACIONES_CACHE[i].spId) === String(fresh.spId)) {
+      ASIGNACIONES_CACHE[i] = fresh;
+      break;
+    }
+  }
+  renderOperadorAsignaciones();
+  renderLogisticaAsignaciones();
+}
+
+function getAsigCache(spId) {
+  return ASIGNACIONES_CACHE.find(function(a) { return String(a.spId) === String(spId); }) || null;
+}
+
+// ── Llegada ──
+async function marcarLlegadaCamion(spId) {
+  if (!puedeRegistrarEventosCarga()) { showToast("Sólo el operador puede registrar la llegada", "error"); return; }
+  try {
+    var asig = getAsigCache(spId);
+    validarListaEventos(asig);
+    var fresh = await leerAsignacionFresca(asig);
+    if (fresh.llegada) {
+      actualizarAsignacionEnCache(fresh);
+      showToast("La llegada ya estaba registrada (" + fmtEventoHora(fresh.llegada.fecha) + ")", "success");
+      return;
+    }
+    var ev = { fecha: new Date().toISOString(), por: currentUser || "" };
+    await guardarEventosAsignacion(fresh, { EventoLlegada: ev });
+    fresh.llegada = ev;
+    actualizarAsignacionEnCache(fresh);
+    showToast("Llegada registrada: " + [fresh.chofer, fresh.patente].filter(Boolean).join(" · "), "success");
+  } catch (e) {
+    showToast("No se pudo registrar la llegada: " + e.message, "error");
+  }
+}
+
+async function deshacerLlegadaCamion(spId) {
+  if (!puedeRegistrarEventosCarga()) return;
+  if (!confirm("¿Quitar la marca de llegada de este camión?")) return;
+  try {
+    var asig = getAsigCache(spId);
+    validarListaEventos(asig);
+    var fresh = await leerAsignacionFresca(asig);
+    if (fresh.carga) {
+      actualizarAsignacionEnCache(fresh);
+      showToast("No se puede quitar la llegada: la carga ya está confirmada. Primero quitá la confirmación de carga.", "error");
+      return;
+    }
+    await guardarEventosAsignacion(fresh, { EventoLlegada: null });
+    fresh.llegada = null;
+    actualizarAsignacionEnCache(fresh);
+    showToast("Marca de llegada quitada", "success");
+  } catch (e) {
+    showToast("No se pudo quitar la llegada: " + e.message, "error");
+  }
+}
+
+// ── Ventana Confirmar carga ──
+function origenesPrevistosAsignacion(a) {
+  var list = [{ campo: a.campo || "", lote: a.lote || "" }];
+  (a.origenesExtra || []).forEach(function(o) { list.push({ campo: o.campo || "", lote: o.lote || "" }); });
+  return list.filter(function(o) { return o.campo; });
+}
+
+function camposOpcionesCarga(a, campoActual) {
+  var base = a.cultivo ? getCamposConCultivo(a.cultivo) : Object.keys(CAMPOS_ZONA).sort(function(x, y) { return x.localeCompare(y, "es"); });
+  var set = base.slice();
+  origenesPrevistosAsignacion(a).concat([{ campo: campoActual }]).forEach(function(o) {
+    if (o.campo && set.indexOf(o.campo) === -1) set.unshift(o.campo);
+  });
+  return set;
+}
+
+function lotesOpcionesCarga(a, campo, loteActual) {
+  var lotes = [];
+  if (campo) {
+    if (a.cultivo) {
+      lotes = getLotesCampoCultivo(campo, a.cultivo).slice();
+    } else {
+      (CAMPO_CULTIVOS[campo] || []).forEach(function(cu) {
+        getLotesCampoCultivo(campo, cu).forEach(function(l) { if (lotes.indexOf(l) === -1) lotes.push(l); });
+      });
+    }
+  }
+  origenesPrevistosAsignacion(a).forEach(function(o) {
+    if (o.lote && normStr(o.campo) === normStr(campo) && lotes.indexOf(o.lote) === -1) lotes.push(o.lote);
+  });
+  if (loteActual && lotes.indexOf(loteActual) === -1) lotes.push(loteActual);
+  return lotes;
+}
+
+function abrirModalConfirmarCarga(spId, soloLectura) {
+  var a = getAsigCache(spId);
+  if (!a) { showToast("No se encontró la asignación. Actualizá la lista.", "error"); return; }
+  if (!soloLectura && !puedeRegistrarEventosCarga()) soloLectura = true;
+  var rows;
+  if (a.carga && a.carga.origenes && a.carga.origenes.length) {
+    rows = a.carga.origenes.map(function(o) { return { campo: o.campo || "", lote: o.lote || "", kg: o.kg != null ? String(o.kg) : "" }; });
+  } else {
+    rows = origenesPrevistosAsignacion(a).map(function(o) { return { campo: o.campo, lote: o.lote, kg: "" }; });
+    if (!rows.length) rows = [{ campo: "", lote: "", kg: "" }];
+  }
+  _cargaModal = { spId: String(a.spId), asig: a, rows: rows, soloLectura: !!soloLectura };
+
+  document.getElementById("modalCargaTitle").textContent = soloLectura ? "Carga confirmada" : (a.carga ? "Editar confirmación de carga" : "Confirmar carga");
+  var sub = [a.fecha ? fmtDateExcel(a.fecha) : "", a.chofer, a.patente, a.transportista].filter(Boolean).join(" · ");
+  var html = "<div class=\"carga-sub\">" + escHtml(sub || "Camión asignado") + "</div>";
+
+  // Previsto en el pedido
+  var prev = origenesPrevistosAsignacion(a);
+  html += "<div class=\"carga-previsto\"><div class=\"carga-label\">Previsto en el pedido</div>";
+  if (prev.length) {
+    html += prev.map(function(o) {
+      return "<span class=\"carga-chip\"><strong>" + escHtml(o.campo) + "</strong>" + (o.lote ? " · Lote " + escHtml(o.lote) : " · sin lote") + "</span>";
+    }).join(" ");
+  } else {
+    html += "<span style=\"color:#777;\">Sin campo/lote informado</span>";
+  }
+  if (a.cultivo) html += " <span class=\"badge\">" + escHtml(a.cultivo) + "</span>";
+  html += "</div>";
+
+  if (a.carga) {
+    html += "<div class=\"carga-meta\">Confirmada por <strong>" + escHtml(a.carga.por || "-") + "</strong> el " + escHtml(fmtEventoHora(a.carga.fecha)) +
+            (a.carga.primeraConfirmacion ? (" (primera confirmación: " + escHtml(fmtEventoHora(a.carga.primeraConfirmacion)) + ")") : "") + "</div>";
+  }
+
+  html += "<div class=\"carga-label\" style=\"margin-top:12px;\">Origen real de la carga" + (soloLectura ? "" : " <span class=\"carga-hint\">(confirmá o corregí; si cargó en varios lotes, agregá una fila por lote)</span>") + "</div>";
+  html += "<div id=\"cargaRows\"></div>";
+  if (!soloLectura) html += "<button type=\"button\" class=\"btn btn-secondary\" style=\"padding:5px 10px;font-size:12px;margin-top:6px;\" onclick=\"agregarFilaOrigenCarga()\">+ Agregar lote</button>";
+  html += "<div class=\"carga-total\" id=\"cargaTotal\"></div>";
+
+  html += "<div class=\"field\" style=\"margin-top:12px;\"><label for=\"cargaObs\">Observaciones (opcional)</label>" +
+          "<textarea id=\"cargaObs\" rows=\"2\"" + (soloLectura ? " disabled" : "") + ">" + escHtml((a.carga && a.carga.obs) || "") + "</textarea></div>";
+  html += "<div class=\"carga-nota\">Los kg son netos <strong>estimados en campo</strong> e informativos: no reemplazan el peso de balanza ni bloquean la carta de porte.</div>";
+  html += "<div id=\"cargaErrores\" class=\"carga-errores\"></div>";
+
+  document.getElementById("modalCargaContent").innerHTML = html;
+  document.getElementById("btnGuardarCarga").style.display = soloLectura ? "none" : "";
+  document.getElementById("btnGuardarCarga").textContent = a.carga ? "Guardar cambios" : "Confirmar carga";
+  document.getElementById("btnQuitarCarga").style.display = (!soloLectura && a.carga) ? "" : "none";
+  renderFilasOrigenCarga();
+  document.getElementById("modalCargaOverlay").classList.add("open");
+}
+
+function renderFilasOrigenCarga() {
+  if (!_cargaModal) return;
+  var a = _cargaModal.asig;
+  var ro = _cargaModal.soloLectura;
+  var html = "<table class=\"carga-table\"><thead><tr><th>Campo</th><th>Lote</th><th>Kg netos est.</th>" + (ro ? "" : "<th></th>") + "</tr></thead><tbody>";
+  _cargaModal.rows.forEach(function(r, i) {
+    html += "<tr>";
+    if (ro) {
+      html += "<td><strong>" + escHtml(r.campo || "-") + "</strong></td><td>" + escHtml(r.lote || "Sin lote") + "</td><td>" + escHtml(r.kg ? fmtKg(parseKgInput(r.kg)) : "-") + "</td>";
+    } else {
+      var campos = camposOpcionesCarga(a, r.campo);
+      html += "<td><select aria-label=\"Campo de origen fila " + (i + 1) + "\" onchange=\"setFilaOrigenCarga(" + i + ",'campo',this.value)\">" +
+              "<option value=\"\">-- Campo --</option>" +
+              campos.map(function(c) { return "<option value=\"" + escHtml(c) + "\"" + (c === r.campo ? " selected" : "") + ">" + escHtml(c) + "</option>"; }).join("") +
+              "</select></td>";
+      var lotes = lotesOpcionesCarga(a, r.campo, r.lote);
+      html += "<td><select aria-label=\"Lote fila " + (i + 1) + "\" onchange=\"setFilaOrigenCarga(" + i + ",'lote',this.value)\">" +
+              "<option value=\"\">— Sin lote / no informado —</option>" +
+              lotes.map(function(l) { return "<option value=\"" + escHtml(l) + "\"" + (l === r.lote ? " selected" : "") + ">" + escHtml(l) + "</option>"; }).join("") +
+              "</select></td>";
+      html += "<td><input type=\"text\" inputmode=\"numeric\" placeholder=\"Ej: 30000\" aria-label=\"Kg fila " + (i + 1) + "\" value=\"" + escHtml(r.kg || "") + "\" oninput=\"setFilaOrigenCarga(" + i + ",'kg',this.value)\" style=\"width:110px;text-align:right;\"></td>";
+      html += "<td>" + (_cargaModal.rows.length > 1 ? "<button type=\"button\" class=\"evt-link\" title=\"Quitar fila\" onclick=\"quitarFilaOrigenCarga(" + i + ")\">✕</button>" : "") + "</td>";
+    }
+    html += "</tr>";
+  });
+  html += "</tbody></table>";
+  document.getElementById("cargaRows").innerHTML = html;
+  actualizarTotalCarga();
+}
+
+function setFilaOrigenCarga(i, key, val) {
+  if (!_cargaModal || !_cargaModal.rows[i]) return;
+  _cargaModal.rows[i][key] = val;
+  if (key === "campo") { _cargaModal.rows[i].lote = ""; renderFilasOrigenCarga(); return; }
+  if (key === "kg") actualizarTotalCarga();
+}
+
+function agregarFilaOrigenCarga() {
+  if (!_cargaModal) return;
+  var last = _cargaModal.rows[_cargaModal.rows.length - 1];
+  _cargaModal.rows.push({ campo: last ? last.campo : (_cargaModal.asig.campo || ""), lote: "", kg: "" });
+  renderFilasOrigenCarga();
+}
+
+function quitarFilaOrigenCarga(i) {
+  if (!_cargaModal || _cargaModal.rows.length <= 1) return;
+  _cargaModal.rows.splice(i, 1);
+  renderFilasOrigenCarga();
+}
+
+function actualizarTotalCarga() {
+  var el = document.getElementById("cargaTotal");
+  if (!el || !_cargaModal) return;
+  var v = validarOrigenesCarga(_cargaModal.rows);
+  if (v.kgTotal == null) { el.textContent = "Kg totales: sin informar"; return; }
+  el.textContent = "Kg totales: " + (v.kgParcial ? "≥ " : "") + fmtKg(v.kgTotal) + (v.kgParcial ? " (faltan kg en algún lote)" : "");
+}
+
+function cerrarModalCarga() {
+  document.getElementById("modalCargaOverlay").classList.remove("open");
+  _cargaModal = null;
+}
+
+async function guardarConfirmacionCarga() {
+  if (!_cargaModal || _cargaModal.soloLectura) return;
+  if (!puedeRegistrarEventosCarga()) { showToast("Sólo el operador puede confirmar la carga", "error"); return; }
+  var v = validarOrigenesCarga(_cargaModal.rows);
+  var errEl = document.getElementById("cargaErrores");
+  if (!v.ok) {
+    errEl.innerHTML = v.errores.map(escHtml).join("<br>");
+    return;
+  }
+  errEl.innerHTML = "";
+  var btn = document.getElementById("btnGuardarCarga");
+  btn.disabled = true;
+  var txtOrig = btn.textContent;
+  btn.textContent = "Guardando...";
+  try {
+    var asig = _cargaModal.asig;
+    validarListaEventos(asig);
+    var fresh = await leerAsignacionFresca(asig);
+    var ahora = new Date().toISOString();
+    var ev = {
+      fecha: ahora,
+      por: currentUser || "",
+      kgTotal: v.kgTotal,
+      kgParcial: v.kgParcial,
+      origenes: v.origenes,
+      previsto: { campo: fresh.campo || "", lote: fresh.lote || "", cultivo: fresh.cultivo || "" },
+      obs: (document.getElementById("cargaObs").value || "").trim()
+    };
+    if (fresh.carga) ev.primeraConfirmacion = fresh.carga.primeraConfirmacion || fresh.carga.fecha;
+    var eventos = { EventoCarga: ev };
+    // Si el camión cargó, llegó: si la llegada no estaba marcada se registra con la misma hora
+    if (!fresh.llegada) {
+      fresh.llegada = { fecha: ahora, por: currentUser || "", automatica: true };
+      eventos.EventoLlegada = fresh.llegada;
+    }
+    await guardarEventosAsignacion(fresh, eventos);
+    fresh.carga = ev;
+    actualizarAsignacionEnCache(fresh);
+    cerrarModalCarga();
+    showToast("Carga confirmada" + (v.kgTotal != null ? (" · " + fmtKg(v.kgTotal)) : ""), "success");
+  } catch (e) {
+    errEl.innerHTML = "No se pudo guardar: " + escHtml(e.message);
+  }
+  btn.disabled = false;
+  btn.textContent = txtOrig;
+}
+
+async function quitarConfirmacionCarga() {
+  if (!_cargaModal || _cargaModal.soloLectura) return;
+  if (!confirm("¿Quitar la confirmación de carga de este camión? La llegada queda registrada.")) return;
+  try {
+    var fresh = await leerAsignacionFresca(_cargaModal.asig);
+    await guardarEventosAsignacion(fresh, { EventoCarga: null });
+    fresh.carga = null;
+    actualizarAsignacionEnCache(fresh);
+    cerrarModalCarga();
+    showToast("Confirmación de carga quitada", "success");
+  } catch (e) {
+    document.getElementById("cargaErrores").innerHTML = "No se pudo quitar: " + escHtml(e.message);
   }
 }
 
@@ -5918,7 +6447,8 @@ async function exportarAsignacionesExcel(modo) {
   var cols = [
     "Fecha", "Transportista", "CUIT Transportista", "Campo", "Zona",
     "Cultivo", "Lote", "También carga en", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado",
-    "Horario", "Locación", "Tara", "Pedido por (Operador)", "Comentarios", "Asignado por"
+    "Horario", "Locación", "Tara", "Pedido por (Operador)", "Comentarios", "Asignado por",
+    "Llegada", "Carga confirmada", "Kg netos estimados campo", "Origen real (campo / lote / kg)", "Obs. carga"
   ];
   var rows = [cols];
   list.forEach(function(a) {
@@ -5940,7 +6470,14 @@ async function exportarAsignacionesExcel(modo) {
       a.tara || "",
       a.usuarioPedido || "",
       a.comentarios || "",
-      a.asignadoPor || ""
+      a.asignadoPor || "",
+      a.llegada ? fmtEventoHora(a.llegada.fecha) : "",
+      a.carga ? (fmtEventoHora(a.carga.fecha) + (a.carga.por ? (" (" + a.carga.por + ")") : "")) : "",
+      (a.carga && a.carga.kgTotal != null) ? a.carga.kgTotal : "",
+      a.carga ? (a.carga.origenes || []).map(function(o) {
+        return o.campo + " / " + (o.lote || "sin lote") + (o.kg != null ? (" / " + o.kg + " kg") : "");
+      }).join(" + ") : "",
+      (a.carga && a.carga.obs) || ""
     ]);
   });
   var suffix = modo === "operador" ? "mis_pedidos" : "logistica";
@@ -8853,6 +9390,7 @@ function alborClearForm(keepFixed) {
   if (banner) banner.classList.remove("open");
   alborHidePreloadWarn();
   alborHidePatenteWarn();
+  alborMostrarInfoCarga(null);
   var btnSub = document.getElementById("btnAlborSubmit");
   if (btnSub) btnSub.textContent = "+ Agregar al lote";
 
@@ -9384,6 +9922,39 @@ function alborMatchCultivo(campo, lote, cultivo, campanaRaw) {
   return alborFindCultivoMatch(campo, lote, cultivo, campanaRaw).match;
 }
 
+// Muestra (informativo) el estado de llegada/carga de la asignación pre-cargada. Nunca bloquea la CPE.
+function alborMostrarInfoCarga(asig) {
+  var box = document.getElementById("alborCargaInfo");
+  if (!box) return;
+  if (!asig) { box.classList.remove("open"); box.innerHTML = ""; return; }
+  var html = "";
+  var c = asig.carga;
+  if (!c) {
+    html = "ℹ️ Producción todavía <strong>no confirmó la carga</strong> de este camión" +
+           (asig.llegada ? (" (llegada registrada " + escHtml(fmtEventoHora(asig.llegada.fecha)) + ")") : "") +
+           ". Podés completar y emitir la carta de porte igual.";
+  } else {
+    html = "✅ Carga confirmada por <strong>" + escHtml(c.por || "-") + "</strong> el " + escHtml(fmtEventoHora(c.fecha)) + " — ";
+    if (c.kgTotal != null) {
+      html += "Kg netos <strong>estimados en campo</strong>: <strong>" + (c.kgParcial ? "≥ " : "") + escHtml(fmtKg(c.kgTotal)) + "</strong> (referencia; el Peso Origen Neto es el de balanza). ";
+    }
+    var ors = c.origenes || [];
+    if (ors.length) {
+      html += "Origen real: " + ors.map(function(o) {
+        return "<code>" + escHtml(o.campo) + " · " + escHtml(o.lote || "sin lote") + (o.kg != null ? (" · " + escHtml(fmtKg(o.kg))) : "") + "</code>";
+      }).join(" + ") + ". ";
+    }
+    if (ors.length > 1) {
+      html += "<br><strong>Cargó en más de un lote:</strong> el código de cultivo se pre-cargó con lo previsto en el pedido; verificá cuál corresponde declarar.";
+    } else if (cargaDifiereDePrevisto(c, asig)) {
+      html += "<br>El origen real difiere de lo previsto en el pedido (" + escHtml([asig.campo, asig.lote].filter(Boolean).join(" · ") || "-") + "): se usó el origen real para buscar el código de cultivo.";
+    }
+    if (c.obs) html += "<br>Obs.: " + escHtml(c.obs);
+  }
+  box.innerHTML = html;
+  box.classList.add("open");
+}
+
 function alborHidePreloadWarn() {
   var box = document.getElementById("alborPreloadWarn");
   if (box) box.classList.remove("open");
@@ -9451,7 +10022,8 @@ function renderAlborAsigModalList() {
   list.slice(0, 80).forEach(function(a) {
     html += "<tr>" +
       "<td>" + escHtml(fmtDateExcel(a.fecha) || "-") + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(a.horario || "") + "</span></td>" +
-      "<td><strong>" + escHtml(a.campo || "-") + "</strong>" + (a.lote ? "<br><span class=\"mono-tag\">" + escHtml(a.lote) + "</span>" : "") + "</td>" +
+      "<td><strong>" + escHtml(a.campo || "-") + "</strong>" + (a.lote ? "<br><span class=\"mono-tag\">" + escHtml(a.lote) + "</span>" : "") +
+        "<div style=\"margin-top:4px;\">" + buildEventosAsignacionHtml(a, false) + "</div></td>" +
       "<td>" + escHtml(a.cultivo || "-") + "</td>" +
       "<td>" + escHtml(a.transportista || "-") + "</td>" +
       "<td>" + escHtml(a.chofer || "-") + (a.cuitChofer ? "<br><span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "") + "</td>" +
@@ -9538,13 +10110,19 @@ function precargarDesdeAsignacion(spId) {
   if (mEspecie) loaded.push("Especie");
   else if (asig.cultivo) missing.push("Especie");
 
-  var cultRes = alborFindCultivoMatch(asig.campo, asig.lote, asig.cultivo);
+  // Si producción confirmó la carga desde un único origen, ese es el origen real para la CPE
+  var origenCpe = { campo: asig.campo, lote: asig.lote };
+  if (asig.carga && asig.carga.origenes && asig.carga.origenes.length === 1 && asig.carga.origenes[0].campo) {
+    origenCpe = { campo: asig.carga.origenes[0].campo, lote: asig.carga.origenes[0].lote };
+  }
+  alborMostrarInfoCarga(asig);
+  var cultRes = alborFindCultivoMatch(origenCpe.campo, origenCpe.lote, asig.cultivo);
   setAlborComboValue("cultivo", cultRes.match || "");
   if (cultRes.match) {
     loaded.push("Código cultivo");
   } else {
     missing.push("Código cultivo");
-    var descAsig = [asig.campo, asig.lote, asig.cultivo].filter(Boolean).join(" · ");
+    var descAsig = [origenCpe.campo, origenCpe.lote, asig.cultivo].filter(Boolean).join(" · ");
     var motivo = "";
     if (cultRes.reason === "campana_mismatch") {
       motivo = "No hay cultivos cargados en Referencias para la campaña <strong>" + escHtml(cultRes.campana) + "</strong> (actualizá las Referencias .xlsx o verificá la campaña).";
@@ -9557,7 +10135,7 @@ function precargarDesdeAsignacion(spId) {
     if (!mEspecie && asig.cultivo) {
       warnHtml += " Tampoco se encontró coincidencia automática para <strong>Código especie</strong> (<code>" + escHtml(asig.cultivo) + "</code>).";
     }
-    var searchHint = [asig.campo ? asig.campo.split("-")[0].trim() : "", asig.lote || ""].filter(Boolean).join(" ");
+    var searchHint = [origenCpe.campo ? origenCpe.campo.split("-")[0].trim() : "", origenCpe.lote || ""].filter(Boolean).join(" ");
     alborShowPreloadWarn(warnHtml, cultRes.candidates, searchHint);
   }
 
