@@ -209,6 +209,10 @@ details.group-block:not([open])::details-content {
   padding: 3px 8px; border-radius: 4px; white-space: nowrap; text-align: center; width: 100%;
 }
 .dia-col input[type=number] { width: 80px; text-align: center; }
+.dia-col input[type=number]:disabled { background: #eee; color: #888; cursor: not-allowed; }
+.dia-col.dia-pasado { opacity: .6; }
+.dia-col .dia-lock { font-size: 10px; font-weight: 700; color: #1b6e3a; background: #e3f4e8; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+.dia-col .dia-lock.dia-lock-pasado { color: #777; background: #eee; }
 .dia-col .chk { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--gray); cursor: pointer; }
 .dia-col .chk input { width: 14px; height: 14px; accent-color: var(--yellow-dark); cursor: pointer; }
 
@@ -271,6 +275,7 @@ details.group-block:not([open])::details-content {
 .dia-chip .dc-fecha { font-weight: 700; color: var(--dark); font-size: 10px; }
 .dia-chip .dc-cam { font-size: 14px; font-weight: 700; color: var(--dark); }
 .dia-chip .dc-emb { font-size: 9px; color: #c8a000; font-weight: 700; margin-top: 2px; }
+.dia-chip .dc-asig { font-size: 9px; color: #1b6e3a; font-weight: 700; margin-top: 2px; white-space: nowrap; }
 .pedido-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .empty-state { text-align: center; padding: 40px 20px; color: var(--gray); font-size: 14px; }
 .loading-pedidos { text-align: center; padding: 30px; color: var(--gray); }
@@ -2583,16 +2588,26 @@ function initForm() {
   resetForm();
 }
 
-function buildDiasGrid(containerId, values) {
-  var dates = getDates();
+// opts (solo edición): { dates: [Date x7], asignados: [n x7], pasados: [bool x7] }
+function buildDiasGrid(containerId, values, opts) {
+  var dates = (opts && opts.dates) || getDates();
   var html = "";
   for (var i = 0; i < dates.length; i++) {
     var cam = values ? (values["Camiones" + i] || 0) : 0;
     var emb = values ? (values["Embolsar" + i] || false) : false;
-    html += "<div class=\"dia-col\">";
+    var asig = (opts && opts.asignados) ? (opts.asignados[i] || 0) : 0;
+    var pasado = !!(opts && opts.pasados && opts.pasados[i]);
+    var minCam = asig;
+    var camDisabled = pasado;
+    var embDisabled = pasado || asig > 0;
+    var title = pasado ? "Día pasado: no se puede modificar"
+              : (asig > 0 ? ("Logística ya asignó " + asig + " camión/es: no podés pedir menos de " + asig) : "");
+    html += "<div class=\"dia-col" + (pasado ? " dia-pasado" : "") + (asig > 0 ? " dia-asignado" : "") + "\"" + (title ? " title=\"" + escHtml(title) + "\"" : "") + ">";
     html += "<span class=\"fecha\">" + fmtDate(dates[i]) + "</span>";
-    html += "<input type=\"number\" id=\"" + containerId + "_cam" + i + "\" min=\"0\" value=\"" + cam + "\" style=\"width:80px;text-align:center;\">";
-    html += "<label class=\"chk\"><input type=\"checkbox\" id=\"" + containerId + "_emb" + i + "\"" + (emb ? " checked" : "") + "> Embolsar</label>";
+    html += "<input type=\"number\" id=\"" + containerId + "_cam" + i + "\" min=\"" + minCam + "\" value=\"" + cam + "\" style=\"width:80px;text-align:center;\"" + (camDisabled ? " disabled" : "") + ">";
+    html += "<label class=\"chk\"><input type=\"checkbox\" id=\"" + containerId + "_emb" + i + "\"" + (emb ? " checked" : "") + (embDisabled ? " disabled" : "") + "> Embolsar</label>";
+    if (asig > 0) html += "<span class=\"dia-lock\">🔒 " + asig + " asignado" + (asig > 1 ? "s" : "") + "</span>";
+    else if (pasado) html += "<span class=\"dia-lock dia-lock-pasado\">Día pasado</span>";
     html += "</div>";
   }
   document.getElementById(containerId).innerHTML = html;
@@ -2991,12 +3006,18 @@ function buildPedidoItemHtml(item, dates, targetOp, opts) {
   if (comClean) html += "<div class=\"pedido-meta\" style=\"margin-top:2px;\">Comentario: " + escHtml(comClean) + "</div>";
   html += "</div>";
   html += "<div class=\"pedido-actions\">";
+  var totAsigCard = totalAsignadosPedido(id, f);
   html += "<button class=\"btn btn-edit\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"abrirEdicion('" + id + "')\">Editar</button>";
-  html += "<button class=\"btn btn-danger\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"eliminarPedido('" + id + "')\">Eliminar</button>";
+  if (totAsigCard > 0) {
+    html += "<button class=\"btn btn-danger\" style=\"padding:6px 12px;font-size:12px;opacity:.45;cursor:not-allowed;\" title=\"Tiene camiones asignados por Logística: no se puede eliminar\" onclick=\"eliminarPedido('" + id + "')\">🔒 Eliminar</button>";
+  } else {
+    html += "<button class=\"btn btn-danger\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"eliminarPedido('" + id + "')\">Eliminar</button>";
+  }
   html += "</div></div>";
   html += "<div class=\"pedido-dias\">";
   for (var d = 0; d < 7; d++) {
     var cam = parseInt(f["Camiones" + d]) || 0;
+    var asigChip = f["Fecha" + d] ? asignadosDe(id, f["Fecha" + d]) : 0;
     var emb = f["Embolsar" + d];
     var fechaKey = f["Fecha" + d];
     var fechaLabel = "";
@@ -3011,6 +3032,7 @@ function buildPedidoItemHtml(item, dates, targetOp, opts) {
     html += "<div class=\"dc-fecha\">" + fechaLabel + "</div>";
     html += "<div class=\"dc-cam\">" + (cam > 0 ? cam : "-") + "</div>";
     if (emb) html += "<div class=\"dc-emb\">EMBOLSAR</div>";
+    if (asigChip > 0) html += "<div class=\"dc-asig\" title=\"Camiones ya asignados por Logística\">🔒 " + asigChip + " asig.</div>";
     html += "</div>";
   }
   html += "</div></div>";
@@ -3141,13 +3163,127 @@ function renderMisPedidos() {
   container.innerHTML = html;
 }
 
+// ── BLOQUEO DE PEDIDOS YA ASIGNADOS ──
+// Mapa "<idPedidoSP>__<YYYY-MM-DD>" -> cantidad de camiones ya asignados por logística.
+// Se usa la misma lógica de vinculación que el panel de logística (buildPedidosSlots):
+//   1) asignación con PedidoId + fecha;  2) asignación directa por Campo + Fecha (+ Cultivo/Lote).
+window._asignadosPorSlot = {};
+window._asignadosCargados = false;
+
+function hoyKey() { var d = new Date(); d.setHours(0,0,0,0); return fmtDateKey(d); }
+
+function parseFechaKeyLocal(fk) {
+  var p = String(fk || "").split("-");
+  if (p.length !== 3) return null;
+  var d = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// Fechas reales del pedido (Fecha0..6). Si falta alguna (pedidos viejos), se completa desde la anterior.
+function getPedidoDates(f) {
+  var hoy = getDates();
+  var out = [];
+  for (var i = 0; i < 7; i++) {
+    var d = parseFechaKeyLocal(f && f["Fecha" + i]);
+    if (!d && i > 0 && out[i - 1]) { d = new Date(out[i - 1]); d.setDate(d.getDate() + 1); }
+    out.push(d || hoy[i]);
+  }
+  return out;
+}
+
+// Trae pedidos y asignaciones directamente de SharePoint (sin caché).
+async function fetchPedidosYAsignacionesFrescos() {
+  var dedicatedListId = await ensureAsignacionesList(false);
+  var results = await Promise.all([
+    spGetListItems(CONFIG.sharepointListId, 999),
+    dedicatedListId ? spGetListItems(dedicatedListId, 999) : Promise.resolve([])
+  ]);
+  var pedidos = [], asigs = [];
+  (results[0] || []).forEach(function(item) {
+    if (isAsignacionFallbackItem(item)) asigs.push(parseAsignacionSpItem(item, CONFIG.sharepointListId));
+    else pedidos.push(item);
+  });
+  (results[1] || []).forEach(function(item) { asigs.push(parseAsignacionSpItem(item, dedicatedListId)); });
+  asigs.sort(function(a, b) {
+    var fa = a.fecha || "", fb = b.fecha || "";
+    if (fa !== fb) return fb.localeCompare(fa);
+    return (a.campo || "").localeCompare(b.campo || "", "es");
+  });
+  return { pedidos: pedidos, asigs: asigs };
+}
+
+function calcAsignadosPorSlot(pedidos, asigs) {
+  var map = {};
+  var used = {};
+  var slots = [];
+  pedidos.forEach(function(item) {
+    var f = item.fields || {};
+    for (var di = 0; di < 7; di++) {
+      var fk = f["Fecha" + di] || "";
+      if (!fk) continue;
+      slots.push({
+        key: String(item.id) + "__" + fk,
+        pedidoSpId: String(item.id),
+        pedidoCodigo: String(f.Title || item.id),
+        fecha: fk,
+        camiones: parseInt(f["Camiones" + di]) || 0,
+        campo: String(f.Campo || "").trim(),
+        cultivo: String(f.Cultivo || "").trim(),
+        lote: extractPedidoLote(f)
+      });
+    }
+  });
+  function add(s, a) { map[s.key] = (map[s.key] || 0) + 1; used[a.spId] = true; }
+  // 1) Coincidencia exacta por pedidoId + fecha (aunque el día figure con 0 camiones)
+  slots.forEach(function(s) {
+    asigs.forEach(function(a) {
+      if (used[a.spId]) return;
+      if (a.pedidoId && (a.pedidoId === s.pedidoSpId || a.pedidoId === s.pedidoCodigo) && (!a.fecha || a.fecha === s.fecha)) add(s, a);
+    });
+  });
+  // 2) Asignaciones directas por Campo + Fecha (+ Cultivo/Lote)
+  slots.forEach(function(s) {
+    if (s.camiones <= 0) return;
+    asigs.forEach(function(a) {
+      if (used[a.spId]) return;
+      if (!a.pedidoId && a.campo && normStr(a.campo) === normStr(s.campo) && a.fecha === s.fecha) {
+        if (a.cultivo && s.cultivo && normStr(a.cultivo) !== normStr(s.cultivo)) return;
+        if (a.lote && s.lote && normStr(a.lote) !== normStr(s.lote)) return;
+        add(s, a);
+      }
+    });
+  });
+  return map;
+}
+
+function asignadosDe(itemId, fechaKey, map) {
+  return (map || window._asignadosPorSlot || {})[String(itemId) + "__" + fechaKey] || 0;
+}
+
+function totalAsignadosPedido(itemId, f, map) {
+  var t = 0;
+  for (var i = 0; i < 7; i++) { if (f["Fecha" + i]) t += asignadosDe(itemId, f["Fecha" + i], map); }
+  return t;
+}
+
 async function cargarMisPedidos() {
   var container = document.getElementById("misPedidosContainer");
   container.innerHTML = "<div class=\"loading-pedidos\">Cargando...</div>";
   try {
     await ensurePedidosLoteCol();
-    var allSpItems = await spGetListItems(CONFIG.sharepointListId, 999);
-    var rawItems = allSpItems.filter(function(i) { return !isAsignacionFallbackItem(i); });
+    var rawItems;
+    try {
+      var fresh = await fetchPedidosYAsignacionesFrescos();
+      rawItems = fresh.pedidos;
+      window._asignadosPorSlot = calcAsignadosPorSlot(fresh.pedidos, fresh.asigs);
+      window._asignadosCargados = true;
+    } catch (eAsig) {
+      console.error("No se pudieron cargar las asignaciones:", eAsig);
+      var allSpItems = await spGetListItems(CONFIG.sharepointListId, 999);
+      rawItems = allSpItems.filter(function(i) { return !isAsignacionFallbackItem(i); });
+      window._asignadosPorSlot = {};
+      window._asignadosCargados = false;
+    }
     PEDIDOS_RAW_CACHE = rawItems;
     if (esAdminOSuper()) poblarSelectOperadorVista();
     var targetOp = getTargetOperador();
@@ -3175,6 +3311,26 @@ async function cargarMisPedidos() {
 
 // ── ELIMINAR ──
 async function eliminarPedido(itemId) {
+  // Verificar contra SharePoint que logística no haya asignado camiones a este pedido
+  try {
+    var fresh = await fetchPedidosYAsignacionesFrescos();
+    var asigMap = calcAsignadosPorSlot(fresh.pedidos, fresh.asigs);
+    window._asignadosPorSlot = asigMap;
+    var actual = fresh.pedidos.filter(function(p) { return String(p.id) === String(itemId); })[0];
+    if (actual) {
+      var totAsig = totalAsignadosPedido(itemId, actual.fields || {}, asigMap);
+      if (totAsig > 0) {
+        alert("No se puede eliminar este pedido: Logística ya asignó " + totAsig + " camión/es.\n\n" +
+              "Podés usar \"Editar\" para quitar los camiones que todavía no fueron asignados.\n" +
+              "Si necesitás cancelar un camión asignado, avisale a Logística.");
+        cargarMisPedidos();
+        return;
+      }
+    }
+  } catch (eFresh) {
+    showToast("No se pudieron verificar las asignaciones del pedido. Probá de nuevo en un momento.", "error");
+    return;
+  }
   if (!confirm("Eliminar este pedido? Esta accion no se puede deshacer.")) return;
   try {
     var r = await fetch(
@@ -3187,10 +3343,31 @@ async function eliminarPedido(itemId) {
 }
 
 // ── EDITAR ──
-function abrirEdicion(itemId) {
+async function abrirEdicion(itemId) {
+  if (!window._misPedidosItems[itemId]) return;
+  // Releer asignaciones al abrir, para que los mínimos estén al día
+  try {
+    var fresh = await fetchPedidosYAsignacionesFrescos();
+    window._asignadosPorSlot = calcAsignadosPorSlot(fresh.pedidos, fresh.asigs);
+    window._asignadosCargados = true;
+    var actual = fresh.pedidos.filter(function(p) { return String(p.id) === String(itemId); })[0];
+    if (!actual) { showToast("El pedido ya no existe. Actualizá la lista.", "error"); cargarMisPedidos(); return; }
+    window._misPedidosItems[itemId] = actual.fields;
+  } catch (eFresh) {
+    showToast("No se pudieron verificar las asignaciones del pedido. Probá de nuevo en un momento.", "error");
+    return;
+  }
   var f = window._misPedidosItems[itemId];
-  if (!f) return;
   editingItemId = itemId;
+  var pedDates = getPedidoDates(f);
+  var hk = hoyKey();
+  var asignadosArr = [], pasadosArr = [];
+  for (var di = 0; di < 7; di++) {
+    var fkd = fmtDateKey(pedDates[di]);
+    asignadosArr.push(f["Fecha" + di] ? asignadosDe(itemId, f["Fecha" + di]) : 0);
+    pasadosArr.push(fkd < hk);
+  }
+  var totalAsig = asignadosArr.reduce(function(s, n) { return s + n; }, 0);
   var lote = extractPedidoLote(f);
   var comClean = cleanPedidoComentarios(f);
 
@@ -3207,7 +3384,16 @@ function abrirEdicion(itemId) {
     html += "<div class=\"origenes-extra-box\" style=\"margin:-4px 0 14px;\">";
     html += "<div style=\"font-size:12px;color:#6b5200;font-weight:700;\">🔗 Mismo camión también carga en:</div>";
     html += origenesExtraHtml(extrasEd);
-    html += "<div style=\"font-size:11px;color:#888;margin-top:6px;\">Los orígenes no se editan; para cambiarlos eliminá el pedido y cargalo de nuevo.</div>";
+    html += "<div style=\"font-size:11px;color:#888;margin-top:6px;\">" + (totalAsig > 0
+      ? "Los orígenes no se editan. Este pedido ya tiene camiones asignados: para cambiarlos, coordiná con Logística."
+      : "Los orígenes no se editan; para cambiarlos eliminá el pedido y cargalo de nuevo.") + "</div>";
+    html += "</div>";
+  }
+
+  if (totalAsig > 0) {
+    html += "<div style=\"background:#e3f4e8;border:1px solid #9fd3b0;color:#1b6e3a;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:12px;\">";
+    html += "🔒 Logística ya asignó <strong>" + totalAsig + "</strong> camión" + (totalAsig > 1 ? "es" : "") + " a este pedido. ";
+    html += "En los días marcados no podés pedir menos camiones de los ya asignados (sí podés sumar). Si necesitás cancelar un camión asignado, avisale a Logística.";
     html += "</div>";
   }
 
@@ -3221,7 +3407,7 @@ function abrirEdicion(itemId) {
   html += "</div>";
 
   document.getElementById("modalContent").innerHTML = html;
-  buildDiasGrid("modalDiasGrid", f);
+  buildDiasGrid("modalDiasGrid", f, { dates: pedDates, asignados: asignadosArr, pasados: pasadosArr });
   document.getElementById("modalOverlay").classList.add("open");
 }
 
@@ -3234,9 +3420,17 @@ async function guardarEdicion() {
   if (!editingItemId) return;
   var btn = document.getElementById("btnGuardarEdicion");
   btn.disabled = true; btn.textContent = "Guardando...";
-  var dates = getDates();
   try {
-    var origFields = (window._misPedidosItems && window._misPedidosItems[editingItemId]) || {};
+    // Revalidar contra SharePoint justo antes de guardar: logística pudo asignar mientras el modal estaba abierto
+    var fresh;
+    try { fresh = await fetchPedidosYAsignacionesFrescos(); }
+    catch (eFresh) { throw new Error("no se pudieron verificar las asignaciones del pedido. No se guardó ningún cambio."); }
+    var actual = fresh.pedidos.filter(function(p) { return String(p.id) === String(editingItemId); })[0];
+    if (!actual) throw new Error("el pedido ya no existe.");
+    var asigMap = calcAsignadosPorSlot(fresh.pedidos, fresh.asigs);
+    window._asignadosPorSlot = asigMap;
+    window._misPedidosItems[editingItemId] = actual.fields;
+    var origFields = actual.fields || {};
     var lote = extractPedidoLote(origFields);
     var pedidosLoteCol = await ensurePedidosLoteCol();
     var comClean = cleanPedidoComentarios({ Comentarios: document.getElementById("modalComentarios").value }).trim();
@@ -3252,10 +3446,38 @@ async function guardarEdicion() {
     if (pedidosLoteCol && lote) {
       fields[pedidosLoteCol] = lote;
     }
+    // Las fechas del pedido NO se corren: se conservan las originales (Fecha0..6)
+    var pedDates = getPedidoDates(origFields);
+    var hk = hoyKey();
+    var errores = [];
     for (var i = 0; i < 7; i++) {
-      fields["Camiones" + i] = parseInt(document.getElementById("modalDiasGrid_cam" + i).value) || 0;
-      fields["Embolsar" + i] = document.getElementById("modalDiasGrid_emb" + i).checked;
-      fields["Fecha" + i] = fmtDateKey(dates[i]);
+      var fk = origFields["Fecha" + i] || fmtDateKey(pedDates[i]);
+      var camOrig = parseInt(origFields["Camiones" + i]) || 0;
+      var embOrig = !!origFields["Embolsar" + i];
+      var asig = asignadosDe(editingItemId, fk, asigMap);
+      var camNuevo = Math.max(0, parseInt(document.getElementById("modalDiasGrid_cam" + i).value) || 0);
+      var embNuevo = document.getElementById("modalDiasGrid_emb" + i).checked;
+      if (fk < hk) {
+        // Día pasado: no se modifica
+        camNuevo = camOrig; embNuevo = embOrig;
+      } else if (asig > 0) {
+        if (camNuevo < asig) {
+          errores.push(fmtDateShort(pedDates[i]) + ": tiene " + asig + " camión/es asignado/s, no podés pedir " + camNuevo);
+        }
+        embNuevo = embOrig;
+      }
+      fields["Camiones" + i] = camNuevo;
+      fields["Embolsar" + i] = embNuevo;
+      fields["Fecha" + i] = fk;
+    }
+    if (errores.length) {
+      // Refrescar el modal con los mínimos actualizados
+      var idReabrir = editingItemId;
+      alert("No se puede guardar: Logística ya asignó camiones.\n\n" + errores.join("\n") +
+            "\n\nSi necesitás cancelar un camión asignado, avisale a Logística.");
+      btn.disabled = false; btn.textContent = "Guardar cambios";
+      abrirEdicion(idReabrir);
+      return;
     }
     var r = await fetch(
       "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/items/" + editingItemId + "/fields",
