@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 import openpyxl
@@ -21,6 +22,9 @@ DEFAULT_CANDIDATES = [
 ]
 SOURCE_XLSX = next((p for p in DEFAULT_CANDIDATES if p.exists()), DEFAULT_CANDIDATES[-1])
 PADRON_CHOFERES_XLSX = BASE_DIR / "Padron_choferes.xlsx"
+PADRON_CAMPOS_XLSX = BASE_DIR / "Padron_campos.xlsx"
+PADRON_LOCALIDADES_XLSX = BASE_DIR / "Padron_localidades.xlsx"
+PADRON_PARTIDOS_XLSX = BASE_DIR / "Padron_Partidos.xlsx"
 OUTPUT_JSON = BASE_DIR / "albor_referencias.json"
 
 # Mapeo completo de las 38 columnas de la hoja 'Referencias' (1-based) a claves semanticas en JSON.
@@ -158,6 +162,80 @@ def load_padron_choferes_patentes(padron_path: Path = PADRON_CHOFERES_XLSX) -> d
             tmp_path.unlink(missing_ok=True)
 
 
+def norm_txt(s) -> str:
+    """Equivalente a normStr() del front: minúsculas, sin acentos, espacios colapsados."""
+    s = unicodedata.normalize("NFD", str(s or "").lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _read_sheet_dicts(path: Path) -> list[dict]:
+    wb, tmp_path = load_workbook_safe(path)
+    try:
+        ws = wb["Albor"] if "Albor" in wb.sheetnames else wb[wb.sheetnames[0]]
+        rows = ws.iter_rows(values_only=True)
+        header = [str(h or "").strip() for h in next(rows, [])]
+        return [dict(zip(header, r)) for r in rows if r and any(v is not None for v in r)]
+    finally:
+        wb.close()
+        if tmp_path and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def _label_name(label: str) -> str:
+    return label.split(" - ", 1)[1] if " - " in label else label
+
+
+def load_campo_ubicacion(
+    lists: dict[str, list[str]],
+    campos_path: Path = PADRON_CAMPOS_XLSX,
+    localidades_path: Path = PADRON_LOCALIDADES_XLSX,
+    partidos_path: Path = PADRON_PARTIDOS_XLSX,
+) -> dict[str, list[str]]:
+    """Devuelve {nombre_campo_normalizado: [provincia, partido, localidad]} usando las etiquetas
+    exactas de Referencias, para autocompletar la sección 'Procedencia' según el Código cultivo."""
+    if not (campos_path.exists() and localidades_path.exists()):
+        return {}
+    campos = _read_sheet_dicts(campos_path)
+    locs = _read_sheet_dicts(localidades_path)
+
+    loc_by_id: dict[int, dict] = {}
+    for l in locs:
+        if l.get("ID_Localidad") is None or l.get("ID_Partido") is None:
+            continue
+        loc_by_id[int(l["ID_Localidad"])] = l
+
+    # ID_Partido -> "Codigo - Nombre" (etiqueta de Referencias) desde el padrón de partidos de Albor
+    partido_labels = set(lists.get("partido", []))
+    partido_by_id: dict[int, str] = {}
+    if partidos_path.exists():
+        for p in _read_sheet_dicts(partidos_path):
+            if p.get("ID_Partido") is None:
+                continue
+            label = f"{str(p.get('Codigo') or '').strip()} - {str(p.get('Nombre') or '').strip()}"
+            if label in partido_labels:
+                partido_by_id[int(p["ID_Partido"])] = label
+    else:
+        print(f"Aviso: no se encontró {partidos_path.name}; el partido quedará para completar a mano.")
+    loc_labels = set(lists.get("localidad", []))
+    prov_by_name = {norm_txt(_label_name(p)): p for p in lists.get("provincia", [])}
+
+    out: dict[str, list[str]] = {}
+    for c in campos:
+        nombre = norm_txt(c.get("Nombre"))
+        id_loc = c.get("ID_Localidad")
+        if not nombre or id_loc is None:
+            continue
+        loc = loc_by_id.get(int(id_loc))
+        if not loc:
+            continue
+        loc_label = f"{str(loc.get('Codigo') or '').strip()} - {str(loc.get('Nombre') or '').strip()}"
+        prov = prov_by_name.get(norm_txt(c.get("Provincia")), "")
+        part = partido_by_id.get(int(loc["ID_Partido"]), "")
+        out[nombre] = [prov, part, loc_label if loc_label in loc_labels else ""]
+    return out
+
+
 def build_referencias_json(
     xlsx_path: Path = SOURCE_XLSX,
     out_path: Path = OUTPUT_JSON,
@@ -208,6 +286,7 @@ def build_referencias_json(
         ref_headers = [hdr for _, hdr, _ in REF_COLUMNS_SPEC]
         ref_col_keys = [key for _, _, key in REF_COLUMNS_SPEC]
         chofer_patentes = load_padron_choferes_patentes(padron_path)
+        campo_ubicacion = load_campo_ubicacion(lists)
 
         payload = {
             "version": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -217,7 +296,10 @@ def build_referencias_json(
             "refColKeys": ref_col_keys,
             "lists": lists,
             "choferPatentes": chofer_patentes,
+            "campoUbicacion": campo_ubicacion,
         }
+        if campo_ubicacion:
+            payload["padronCamposSource"] = f"{PADRON_CAMPOS_XLSX.name} + {PADRON_LOCALIDADES_XLSX.name} + {PADRON_PARTIDOS_XLSX.name}"
         if chofer_patentes and padron_path and padron_path.exists():
             payload["padronChoferesSource"] = padron_path.name
 
@@ -240,7 +322,8 @@ if __name__ == "__main__":
     print(
         f"Generado {OUTPUT_JSON.name} desde {src.name} ({size_kb:.1f} KB), "
         f"{len(data['headers'])} headers, {len(data['refHeaders'])} cols Referencias, "
-        f"{len(data.get('choferPatentes', {}))} patentes de choferes."
+        f"{len(data.get('choferPatentes', {}))} patentes de choferes, "
+        f"{len(data.get('campoUbicacion', {}))} campos con provincia/partido/localidad."
     )
     for k, v in data["lists"].items():
         print(f"  - {k}: {len(v)} items")

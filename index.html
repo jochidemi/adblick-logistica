@@ -1511,6 +1511,7 @@ dialog.ocv-dialog::backdrop {
 
             <fieldset class="albor-section">
               <legend>5. Procedencia y Destino</legend>
+              <div class="albor-carga-info" id="alborUbicInfo" role="status" style="margin:0 0 10px;"></div>
               <div class="albor-grid">
                 <div class="albor-field">
                   <label for="albor_pais">Código país <span class="albor-req" aria-hidden="true">*</span></label>
@@ -8786,6 +8787,77 @@ function alborUpdateChoferPatentesDisplay(rawVal) {
   if (acoEl) acoEl.value = pat.acoplado || "-";
 }
 
+/* ── Procedencia automática: Código cultivo → campo (Padrón de campos) → provincia / partido / localidad ── */
+function alborBuildCampoUbicIndex(refs) {
+  var map = (refs && refs.campoUbicacion) || {};
+  ALBOR_STATE.campoUbicIndex = Object.keys(map).map(function(nombre) {
+    var full = normStr(nombre);
+    // Nombre corto (antes del primer "-"), por si el cultivo usa solo el nombre del campo sin el titular
+    var corto = full.split("-")[0].trim();
+    return { nombre: nombre, full: full, corto: corto.length >= 4 ? corto : "", ubic: map[nombre] };
+  });
+}
+
+// Devuelve { campo, provincia, partido, localidad } para un "Código cultivo" de Referencias, o null
+function alborUbicacionParaCultivo(cultivoLabel) {
+  var idx = ALBOR_STATE.campoUbicIndex || [];
+  var raw = String(cultivoLabel || "");
+  if (!idx.length || !raw) return null;
+  var desc = normStr(raw.indexOf(" - ") !== -1 ? raw.split(" - ").slice(1).join(" - ") : raw);
+  function empieza(pref) { return pref && (desc === pref || desc.indexOf(pref + " ") === 0); }
+  var cands = idx.filter(function(it) { return empieza(it.full); });
+  if (!cands.length) cands = idx.filter(function(it) { return empieza(it.corto); });
+  if (!cands.length) return null;
+  // Si hay más de un campo candidato, solo autocompletar si todos están en la misma localidad
+  var firma = JSON.stringify(cands[0].ubic);
+  for (var i = 1; i < cands.length; i++) {
+    if (JSON.stringify(cands[i].ubic) !== firma) return null;
+  }
+  var u = cands[0].ubic || [];
+  return { campo: cands[0].nombre, provincia: u[0] || "", partido: u[1] || "", localidad: u[2] || "" };
+}
+
+function alborMostrarUbicInfo(html) {
+  var box = document.getElementById("alborUbicInfo");
+  if (!box) return;
+  box.innerHTML = html || "";
+  box.classList.toggle("open", Boolean(html));
+}
+
+// Completa Provincia, Partido y Localidad según el cultivo elegido. Devuelve true si completó algo.
+function alborAutocompletarUbicacion(cultivoLabel) {
+  if (!cultivoLabel) { alborMostrarUbicInfo(""); return false; }
+  var u = alborUbicacionParaCultivo(cultivoLabel);
+  if (!u) {
+    alborMostrarUbicInfo("⚠️ No se encontró el campo de este cultivo en el <strong>Padrón de campos</strong>: verificá manualmente Provincia, Partido y Localidad.");
+    return false;
+  }
+  var puestos = [];
+  var provSel = document.getElementById("albor_provincia");
+  if (provSel && u.provincia && (ALBOR_STATE.refSet.provincia || {})[u.provincia]) {
+    provSel.value = u.provincia;
+    provSel.setCustomValidity("");
+    alborSyncAria(provSel, false, false);
+    puestos.push("provincia");
+  }
+  if (u.partido && (ALBOR_STATE.refSet.partido || {})[u.partido]) {
+    setAlborComboValue("partido", u.partido);
+    puestos.push("partido");
+  }
+  if (u.localidad && (ALBOR_STATE.refSet.localidad || {})[u.localidad]) {
+    setAlborComboValue("localidad", u.localidad);
+    puestos.push("localidad");
+  }
+  if (puestos.length === 3) {
+    alborMostrarUbicInfo("📍 Provincia, partido y localidad autocompletados desde el Padrón de campos (<code>" + escHtml(u.campo.toUpperCase()) + "</code>). Podés modificarlos si hace falta.");
+  } else if (puestos.length) {
+    alborMostrarUbicInfo("📍 Se autocompletó " + puestos.join(" y ") + " desde el Padrón de campos (<code>" + escHtml(u.campo.toUpperCase()) + "</code>); completá el resto a mano.");
+  } else {
+    alborMostrarUbicInfo("⚠️ El campo <code>" + escHtml(u.campo.toUpperCase()) + "</code> figura en el Padrón de campos, pero su ubicación no coincide con las Referencias actuales: completá Provincia, Partido y Localidad a mano.");
+  }
+  return puestos.length === 3;
+}
+
 function alborShowPatenteWarn(htmlMsg) {
   var box = document.getElementById("alborPatenteWarn");
   var txt = document.getElementById("alborPatenteWarnText");
@@ -8833,6 +8905,7 @@ function alborBuildRefIndexes(refs) {
     ALBOR_STATE.refIndex[listKey] = idxArr;
     ALBOR_STATE.refSet[listKey] = setObj;
   });
+  alborBuildCampoUbicIndex(refs);
 }
 
 function alborFmtShortDateTime(isoStr) {
@@ -9017,6 +9090,9 @@ async function loadAlborReferencias(forceReloadBase) {
             if (!sp.payload.choferPatentes && baseForCompare.choferPatentes) {
               sp.payload.choferPatentes = baseForCompare.choferPatentes;
             }
+            if (!sp.payload.campoUbicacion && baseForCompare.campoUbicacion) {
+              sp.payload.campoUbicacion = baseForCompare.campoUbicacion;
+            }
           }
           ALBOR_STATE.isCustomRefs = true;
           ALBOR_STATE.refsSource = "sharepoint";
@@ -9032,6 +9108,7 @@ async function loadAlborReferencias(forceReloadBase) {
           ALBOR_STATE.isCustomRefs = true;
           ALBOR_STATE.refsSource = "local";
           ALBOR_STATE.spEtag = null;
+          if (!cached.campoUbicacion && baseForCompare && baseForCompare.campoUbicacion) cached.campoUbicacion = baseForCompare.campoUbicacion;
           alborBuildRefIndexes(cached);
           alborUpdateRefBadge();
           return cached;
@@ -9047,6 +9124,7 @@ async function loadAlborReferencias(forceReloadBase) {
           ALBOR_STATE.isCustomRefs = true;
           ALBOR_STATE.refsSource = cached._spEtag ? "sharepoint" : "local";
           ALBOR_STATE.spEtag = cached._spEtag || null;
+          if (!cached.campoUbicacion && baseFallback && baseFallback.campoUbicacion) cached.campoUbicacion = baseFallback.campoUbicacion;
           alborBuildRefIndexes(cached);
           alborUpdateRefBadge();
           return cached;
@@ -9136,7 +9214,8 @@ async function importAlborRefsFromExcel(file) {
       refHeaders: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[1]; }),
       refColKeys: ALBOR_REF_COLUMNS_SPEC.map(function(it) { return it[0]; }),
       lists: lists,
-      choferPatentes: existingPatentes
+      choferPatentes: existingPatentes,
+      campoUbicacion: (ALBOR_STATE.refs && ALBOR_STATE.refs.campoUbicacion) || {}
     };
     if (ALBOR_STATE.refs && ALBOR_STATE.refs.padronChoferesSource) {
       payload.padronChoferesSource = ALBOR_STATE.refs.padronChoferesSource;
@@ -9522,6 +9601,7 @@ function alborInitCombos() {
         alborHidePatenteWarn();
       }
       if (key === "cultivo" || key === "especie") alborCheckDismissPreloadWarn();
+      if (key === "cultivo") alborAutocompletarUbicacion(input.value);
     }
 
     input.addEventListener("focus", function() {
@@ -9783,6 +9863,7 @@ function alborClearForm(keepFixed) {
   alborHidePreloadWarn();
   alborHidePatenteWarn();
   alborMostrarInfoCarga(null);
+  if (!keepFixed) alborMostrarUbicInfo("");
   var btnSub = document.getElementById("btnAlborSubmit");
   if (btnSub) btnSub.textContent = "+ Agregar al lote";
 
@@ -10516,6 +10597,8 @@ function precargarDesdeAsignacion(spId) {
   setAlborComboValue("cultivo", cultRes.match || "");
   if (cultRes.match) {
     loaded.push("Código cultivo");
+    if (alborAutocompletarUbicacion(cultRes.match)) loaded.push("Provincia/Partido/Localidad");
+    else missing.push("Provincia/Partido/Localidad");
   } else {
     missing.push("Código cultivo");
     var descAsig = [origenCpe.campo, origenCpe.lote, asig.cultivo].filter(Boolean).join(" · ");
@@ -10924,6 +11007,7 @@ function alborBindUiEventsOnce() {
         var val = pickBtn.getAttribute("data-pick-cultivo");
         setAlborComboValue("cultivo", val);
         alborCheckDismissPreloadWarn();
+        alborAutocompletarUbicacion(val);
         showToast("Código cultivo seleccionado", "success");
         return;
       }
