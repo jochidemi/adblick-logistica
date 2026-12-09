@@ -1038,9 +1038,17 @@ dialog.ocv-dialog::backdrop {
               <select id="pedAsigCampo" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;max-width:220px;">
                 <option value="">Todos los campos</option>
               </select>
+              <select id="pedAsigZona" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;max-width:180px;">
+                <option value="">Todas las zonas</option>
+              </select>
+              <select id="pedAsigOperador" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;max-width:200px;">
+                <option value="">Todos los operadores</option>
+              </select>
               <select id="pedAsigOrden" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;">
                 <option value="fecha" selected>Ordenar por fecha</option>
                 <option value="campo">Ordenar por campo</option>
+                <option value="zona">Ordenar por zona</option>
+                <option value="operador">Ordenar por operador</option>
               </select>
               <button class="btn btn-secondary" style="font-size:11px;padding:5px 10px;" onclick="togglePanelPedidosAsig()" id="btnTogglePedAsig">Ocultar pedidos</button>
             </div>
@@ -5678,12 +5686,24 @@ function renderPedidosParaAsignar() {
   }
 
   var campoFilt = (document.getElementById("pedAsigCampo") || {}).value || "";
+  var zonaFilt = (document.getElementById("pedAsigZona") || {}).value || "";
+  var operadorFilt = (document.getElementById("pedAsigOperador") || {}).value || "";
   var orden = (document.getElementById("pedAsigOrden") || {}).value || "fecha";
 
+  // Un pedido con orígenes adicionales cuenta para todos sus campos y zonas
   function slotCampos(s) {
     var arr = [s.campo || ""];
     (s.origenesExtra || []).forEach(function(o) { if (o && o.campo) arr.push(o.campo); });
     return arr;
+  }
+  function slotZonas(s) {
+    var arr = [s.zona || ""];
+    (s.origenesExtra || []).forEach(function(o) { if (o && o.zona) arr.push(o.zona); });
+    return arr;
+  }
+  function coincide(lista, valor) {
+    var nv = normStr(valor);
+    return lista.some(function(x) { return normStr(x) === nv; });
   }
 
   var slotsRango = buildPedidosSlots().filter(function(s) {
@@ -5692,40 +5712,54 @@ function renderPedidosParaAsignar() {
     return true;
   });
 
-  // Poblar el combo de campos con los campos presentes en el rango (conservando la selección)
-  var selCampoFilt = document.getElementById("pedAsigCampo");
-  if (selCampoFilt) {
-    var camposMap = {};
-    slotsRango.forEach(function(s) { slotCampos(s).forEach(function(c) { if (c) camposMap[c] = true; }); });
-    if (campoFilt) camposMap[campoFilt] = true;
-    var htmlCF = "<option value=\"\">Todos los campos</option>";
-    Object.keys(camposMap).sort(function(a, b) { return a.localeCompare(b, "es"); }).forEach(function(c) {
-      htmlCF += "<option value=\"" + escHtml(c) + "\">" + escHtml(c) + "</option>";
+  // Poblar un combo con los valores presentes en el rango (conservando la selección)
+  function poblarComboFiltro(id, labelTodos, valoresDe, seleccionado) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var map = {};
+    slotsRango.forEach(function(s) { valoresDe(s).forEach(function(v) { if (v) map[v] = true; }); });
+    if (seleccionado) map[seleccionado] = true;
+    var html = "<option value=\"\">" + labelTodos + "</option>";
+    Object.keys(map).sort(function(a, b) { return a.localeCompare(b, "es"); }).forEach(function(v) {
+      html += "<option value=\"" + escHtml(v) + "\">" + escHtml(v) + "</option>";
     });
-    selCampoFilt.innerHTML = htmlCF;
-    selCampoFilt.value = campoFilt;
+    sel.innerHTML = html;
+    sel.value = seleccionado;
   }
+  poblarComboFiltro("pedAsigCampo", "Todos los campos", slotCampos, campoFilt);
+  poblarComboFiltro("pedAsigZona", "Todas las zonas", slotZonas, zonaFilt);
+  poblarComboFiltro("pedAsigOperador", "Todos los operadores", function(s) { return [s.usuario || ""]; }, operadorFilt);
 
   var slots = slotsRango.filter(function(s) {
     var asigCount = s.asignaciones.length;
     if (estadoFilt === "pendientes" && asigCount >= s.camionesPedidos) return false;
     if (estadoFilt === "completos" && asigCount < s.camionesPedidos) return false;
     if (estadoFilt === "nuevos" && !s.nuevo) return false;
-    if (campoFilt) {
-      var nf = normStr(campoFilt);
-      if (!slotCampos(s).some(function(c) { return normStr(c) === nf; })) return false;
-    }
+    if (campoFilt && !coincide(slotCampos(s), campoFilt)) return false;
+    if (zonaFilt && !coincide(slotZonas(s), zonaFilt)) return false;
+    if (operadorFilt && normStr(s.usuario) !== normStr(operadorFilt)) return false;
     return true;
   });
 
+  // Compara textos dejando los vacíos al final
+  function cmpTxt(x, y) {
+    x = x || ""; y = y || "";
+    if (!x !== !y) return x ? -1 : 1;
+    return x.localeCompare(y, "es");
+  }
+  // Criterios de orden: el elegido primero, después fecha y campo como desempate
+  var criterios = {
+    fecha:    [function(s) { return s.fecha; }, function(s) { return s.campo; }],
+    campo:    [function(s) { return s.campo; }, function(s) { return s.fecha; }],
+    zona:     [function(s) { return s.zona; }, function(s) { return s.campo; }, function(s) { return s.fecha; }],
+    operador: [function(s) { return s.usuario; }, function(s) { return s.fecha; }, function(s) { return s.campo; }]
+  }[orden] || [function(s) { return s.fecha; }, function(s) { return s.campo; }];
   slots.sort(function(a, b) {
-    if (orden === "campo") {
-      var c = (a.campo || "").localeCompare(b.campo || "", "es");
+    for (var i = 0; i < criterios.length; i++) {
+      var c = cmpTxt(criterios[i](a), criterios[i](b));
       if (c !== 0) return c;
-      return a.fecha.localeCompare(b.fecha);
     }
-    if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
-    return (a.campo || "").localeCompare(b.campo || "", "es");
+    return 0;
   });
 
   var nuevosVisibles = {};
