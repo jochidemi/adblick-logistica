@@ -1521,10 +1521,10 @@ dialog.ocv-dialog::backdrop {
                 </div>
 
                 <div class="albor-field">
-                  <label for="albor_pagadorFlete">Pagador Flete <span class="albor-req" aria-hidden="true">*</span></label>
-                  <span id="hint_albor_pagadorFlete" class="albor-hint">Por defecto 30-71093934-5. Podés cambiarlo a mano.</span>
+                  <label for="albor_pagadorFlete">Pagador Flete (CUIT) <span class="albor-req" aria-hidden="true">*</span></label>
+                  <span id="hint_albor_pagadorFlete" class="albor-hint">Se exporta en la columna "CUIT Pagador Flete". Por defecto 30-71093934-5; podés cambiarlo a mano.</span>
                   <input type="text" id="albor_pagadorFlete" name="pagadorFlete" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="hint_albor_pagadorFlete" placeholder="Ej: 30-71093934-5" data-error="err_albor_pagadorFlete">
-                  <div id="err_albor_pagadorFlete" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Indicá el pagador del flete.</div>
+                  <div id="err_albor_pagadorFlete" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Indicá el CUIT del pagador del flete.</div>
                 </div>
 
                 <div class="albor-field">
@@ -8896,7 +8896,7 @@ var ALBOR_FIELDS = [
   { key: "cultivo", colIndex: 12, header: "Código cultivo", modes: ["both"], required: true, refList: "cultivo", type: "combo", elId: "albor_cultivo", extractCode: true, excelType: "int", keepOnRepeat: true },
   { key: "depositoDestino", colIndex: 14, header: "Código depósito destino", modes: ["COSI"], required: true, refList: "deposito", type: "combo", elId: "albor_depositoDestino", extractCode: true, excelType: "text", keepOnRepeat: true },
   { key: "contrato", colIndex: 15, header: "Número comprobante contrato", modes: ["COS_VEI"], required: true, refList: "contrato", type: "combo", elId: "albor_contrato", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
-  { key: "pagadorFlete", colIndex: 16, header: "Pagador Flete", modes: ["both"], required: true, type: "text", elId: "albor_pagadorFlete", extractCode: false, excelType: "text", keepOnRepeat: true },
+  { key: "pagadorFlete", colIndex: 17, header: "CUIT Pagador Flete", modes: ["both"], required: true, type: "text", elId: "albor_pagadorFlete", extractCode: false, excelType: "text", keepOnRepeat: true },
   { key: "pesoBruto", colIndex: 19, header: "Peso Origen Bruto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoBruto", excelType: "int", keepOnRepeat: false },
   { key: "pesoTara", colIndex: 20, header: "Peso Origen Tara", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoTara", excelType: "int", keepOnRepeat: false },
   { key: "pesoNeto", colIndex: 21, header: "Peso Origen Neto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoNeto", excelType: "int", keepOnRepeat: false },
