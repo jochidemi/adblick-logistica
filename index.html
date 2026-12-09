@@ -9140,6 +9140,60 @@ function alborHidePatenteWarn() {
   if (box) box.classList.remove("open");
 }
 
+// Contratos vigentes de la campaña 26/27 (fuente: Logística, Contratos_2627.xlsx).
+// El desplegable 'Número comprobante contrato' solo muestra los que coinciden con estas descripciones.
+var ALBOR_CONTRATOS_VIGENTES = [
+  "CZ. BUNGE (1000534872) QQ",
+  "CZ. BUNGE (1000534713) CANJE QQ",
+  "GAO. COFCO (1506283) JUNIN",
+  "SJ. COFCO (1514398) QQ",
+  "SJ. COFCO (1514729) LIMA",
+  "CB. FORRAJERA BUNGE (1000583336) BB",
+  "SJ. AGROPACK/CARGILL (901544191A ) CANJE ALVEAR ROS",
+  "SJ. COFCO (1515992) BB",
+  "GAO. SEDA () ANT. LEZAMA",
+  "GAO. SEDA () FASON LEZAMA",
+  "TR. COFCO (1516214) LIMA",
+  "TR. LDC (026CB001000175) CANJE LAGOS ROS",
+  "TR. LDC (026CB001000176) CANJE LAGOS ROS",
+  "CB. FORRAJERA LDC (026CB059000001) CANJE BB",
+  "SJ. COFCO (1517481) LIMA",
+  "CB. FORRAJERA ALEA (92312) QQ",
+  "CB. FORRAJERA LDC (026CB059000002) CANJE BB",
+  "TR. BUNGE (1000585476) VILLA RAMALLO",
+  "SJ. BAYA CASAL (15095) CANJE LIMA",
+  "SJ. COFCO (1523198) QQ",
+  "SJ. COFCO (1523204) BB",
+  "CB. FORRAJERA ALEA (93015) QQ",
+  "GAO. BUNGE (1000597826) QQ",
+  "GAO. BUNGE (1000597831) DAIREAUX",
+  "GAO. DR/EXPOGRANOS (235851/0/1) ANT QQ",
+  "GAO. DR/EXPOGRANOS (235852/0/1) ANT DAIREAUX",
+  "SJ. TOLVAS () CANJE CHASCOMUS / LIMA",
+  "GAO. FYO/FYO ACOPIO (295561) ANT ARECO",
+  "TR. ALEA (93456) QQ",
+  "CB. FORRAJERA ALEA (93418) BB",
+  "CEREALES 25 DE MAYO () CANJE LIMA",
+  "GAO. TOLVAS () ANT. CAÑUELAS",
+  "SJ. TOLVAS () ANT. LIMA",
+  "SJ. CARGILL () ANT. ALVEAR ROS",
+  "GAO. COFCO (1532431) ANT JUNIN",
+  "TR. TOLVAS (38-4556) QQ",
+  "CB. FORRAJERA DUEÑO RUBETA C17"
+];
+var ALBOR_CONTRATOS_VIGENTES_SET = null;
+
+function alborContratoVigente(raw) {
+  if (!ALBOR_CONTRATOS_VIGENTES_SET) {
+    ALBOR_CONTRATOS_VIGENTES_SET = Object.create(null);
+    ALBOR_CONTRATOS_VIGENTES.forEach(function(d) { ALBOR_CONTRATOS_VIGENTES_SET[normStr(d)] = true; });
+  }
+  var txt = String(raw);
+  var p = txt.indexOf(" - ");
+  if (p === -1) return false;
+  return Boolean(ALBOR_CONTRATOS_VIGENTES_SET[normStr(txt.slice(p + 3))]);
+}
+
 function alborBuildRefIndexes(refs) {
   ALBOR_STATE.refs = refs;
   ALBOR_STATE.refIndex = {};
@@ -9148,6 +9202,7 @@ function alborBuildRefIndexes(refs) {
   var patMap = (refs && refs.choferPatentes) || {};
   Object.keys(lists).forEach(function(listKey) {
     var arr = Array.isArray(lists[listKey]) ? lists[listKey] : [];
+    if (listKey === "contrato") arr = arr.filter(alborContratoVigente);
     var idxArr = new Array(arr.length);
     var setObj = Object.create(null);
     for (var i = 0; i < arr.length; i++) {
