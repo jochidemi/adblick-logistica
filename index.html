@@ -1028,6 +1028,13 @@ dialog.ocv-dialog::backdrop {
                 <option value="pendientes">Con camiones pendientes</option>
                 <option value="completos">Completos</option>
               </select>
+              <select id="pedAsigCampo" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;max-width:220px;">
+                <option value="">Todos los campos</option>
+              </select>
+              <select id="pedAsigOrden" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;">
+                <option value="fecha" selected>Ordenar por fecha</option>
+                <option value="campo">Ordenar por campo</option>
+              </select>
               <button class="btn btn-secondary" style="font-size:11px;padding:5px 10px;" onclick="togglePanelPedidosAsig()" id="btnTogglePedAsig">Ocultar pedidos</button>
             </div>
           </div>
@@ -5535,16 +5542,52 @@ function renderPedidosParaAsignar() {
     next7[fmtDateKey(d)] = true;
   }
 
-  var slots = buildPedidosSlots().filter(function(s) {
+  var campoFilt = (document.getElementById("pedAsigCampo") || {}).value || "";
+  var orden = (document.getElementById("pedAsigOrden") || {}).value || "fecha";
+
+  function slotCampos(s) {
+    var arr = [s.campo || ""];
+    (s.origenesExtra || []).forEach(function(o) { if (o && o.campo) arr.push(o.campo); });
+    return arr;
+  }
+
+  var slotsRango = buildPedidosSlots().filter(function(s) {
     if (rango === "hoy" && s.fecha !== todayKey) return false;
     if (rango === "7d" && !next7[s.fecha]) return false;
+    return true;
+  });
+
+  // Poblar el combo de campos con los campos presentes en el rango (conservando la selección)
+  var selCampoFilt = document.getElementById("pedAsigCampo");
+  if (selCampoFilt) {
+    var camposMap = {};
+    slotsRango.forEach(function(s) { slotCampos(s).forEach(function(c) { if (c) camposMap[c] = true; }); });
+    if (campoFilt) camposMap[campoFilt] = true;
+    var htmlCF = "<option value=\"\">Todos los campos</option>";
+    Object.keys(camposMap).sort(function(a, b) { return a.localeCompare(b, "es"); }).forEach(function(c) {
+      htmlCF += "<option value=\"" + escHtml(c) + "\">" + escHtml(c) + "</option>";
+    });
+    selCampoFilt.innerHTML = htmlCF;
+    selCampoFilt.value = campoFilt;
+  }
+
+  var slots = slotsRango.filter(function(s) {
     var asigCount = s.asignaciones.length;
     if (estadoFilt === "pendientes" && asigCount >= s.camionesPedidos) return false;
     if (estadoFilt === "completos" && asigCount < s.camionesPedidos) return false;
+    if (campoFilt) {
+      var nf = normStr(campoFilt);
+      if (!slotCampos(s).some(function(c) { return normStr(c) === nf; })) return false;
+    }
     return true;
   });
 
   slots.sort(function(a, b) {
+    if (orden === "campo") {
+      var c = (a.campo || "").localeCompare(b.campo || "", "es");
+      if (c !== 0) return c;
+      return a.fecha.localeCompare(b.fecha);
+    }
     if (a.fecha !== b.fecha) return a.fecha.localeCompare(b.fecha);
     return (a.campo || "").localeCompare(b.campo || "", "es");
   });
