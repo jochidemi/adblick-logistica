@@ -188,6 +188,12 @@ details.group-block:not([open])::details-content {
 .status-pill.pending { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 .status-pill.done { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
 .status-pill.partial { background: #e8f0fe; color: #1a73e8; border: 1px solid #d2e3fc; }
+.status-pill.nuevo { background: #e67e22; color: #fff; border: 1px solid #d35400; letter-spacing: 0.03em; }
+.status-pill.tomado { background: #eef1f5; color: #555; border: 1px solid #dde2e8; }
+.pedidos-table tr.pedido-nuevo td { background: #fff1e0; }
+.pedidos-table tr.pedido-nuevo td:first-child { box-shadow: inset 4px 0 0 #e67e22; }
+.pedido-recibido { font-size: 10.5px; color: var(--gray); margin-top: 3px; white-space: nowrap; }
+.nuevos-count { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: #e67e22; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; }
 .mono-tag {
   font-family: Consolas, monospace; background: #f0f2f5; padding: 2px 6px;
   border-radius: 4px; font-size: 11.5px; font-weight: 600; color: #222;
@@ -984,7 +990,7 @@ dialog.ocv-dialog::backdrop {
        ═══════════════════════════════════════════════════════════════ -->
   <div class="view-panel" id="view-logistica">
     <div class="subtabs" id="subtabs-logistica">
-      <div class="subtab active" data-subtab="log-asignaciones" onclick="switchSubTab('logistica','log-asignaciones')">Asignaciones</div>
+      <div class="subtab active" data-subtab="log-asignaciones" onclick="switchSubTab('logistica','log-asignaciones')">Asignaciones<span id="logAsigNuevosBadge"></span></div>
       <div class="subtab" data-subtab="log-ocv" onclick="switchSubTab('logistica','log-ocv')">OCV</div>
       <div class="subtab" data-subtab="albor" onclick="switchSubTab('logistica','albor')">Exportar Albor</div>
       <div class="subtab" data-subtab="descargas" onclick="switchSubTab('logistica','descargas')">Descargas</div>
@@ -1025,6 +1031,7 @@ dialog.ocv-dialog::backdrop {
               </select>
               <select id="pedAsigEstado" onchange="renderPedidosParaAsignar()" style="font-size:12px;padding:5px 8px;">
                 <option value="">Todos los estados</option>
+                <option value="nuevos">Nuevos (sin tomar)</option>
                 <option value="pendientes">Con camiones pendientes</option>
                 <option value="completos">Completos</option>
               </select>
@@ -1984,6 +1991,8 @@ var SP_COLS = {
   pedidosChecked: false,
   pedidosOrigenes: null,
   pedidosOrigenesChecked: false,
+  pedidosTomado: null,
+  pedidosTomadoChecked: false,
   asigColMap: {},
   asigChecked: false,
   ocvColMap: {},
@@ -2081,6 +2090,104 @@ function cleanPedidoComentarios(f) {
     .replace(/^\[Lote:\s*[^\]]+\]\s*/i, "")
     .replace(/\[\+Origen:[^\]]*\]\s*/gi, "")
     .trim();
+}
+
+// ── PEDIDO TOMADO POR LOGÍSTICA (marca visual: distingue pedidos nuevos de los ya vistos) ──
+// Se guarda en la columna "TomadoLogistica" (texto multilínea, JSON {por, en}) de la lista de pedidos.
+// No cambia el flujo: sólo indica que alguien de Logística ya vio el pedido.
+// La app no puede crear columnas (Sites.ReadWrite.All), así que la columna se crea a mano en SharePoint.
+var TOMADO_COL_NAME = "TomadoLogistica";
+
+async function ensurePedidosTomadoCol(forceRefresh) {
+  if (SP_COLS.pedidosTomadoChecked && !forceRefresh) return SP_COLS.pedidosTomado;
+  try {
+    var r = await fetch(
+      "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/columns",
+      { headers: { Authorization: "Bearer " + graphToken } }
+    );
+    if (r.ok) {
+      var cols = (await r.json()).value || [];
+      var target = normStr(TOMADO_COL_NAME).replace(/\s+/g, "");
+      SP_COLS.pedidosTomado = null;
+      for (var i = 0; i < cols.length; i++) {
+        var dn = normStr(cols[i].displayName || "").replace(/\s+/g, "");
+        var nm = normStr(cols[i].name || "").replace(/_x0020_/g, "").replace(/\s+/g, "");
+        if (dn === target || nm === target) { SP_COLS.pedidosTomado = cols[i].name; break; }
+      }
+      SP_COLS.pedidosTomadoChecked = true;
+    }
+  } catch (e) {
+    console.warn("Error verificando columna " + TOMADO_COL_NAME + ":", e);
+  }
+  return SP_COLS.pedidosTomado;
+}
+
+function extractPedidoTomado(f) {
+  if (!f) return null;
+  var raw = (SP_COLS.pedidosTomado && f[SP_COLS.pedidosTomado]) || f[TOMADO_COL_NAME] || "";
+  if (!raw) return null;
+  try {
+    var o = JSON.parse(raw);
+    return (o && (o.por || o.en)) ? { por: String(o.por || ""), en: String(o.en || "") } : null;
+  } catch (e) {
+    return { por: String(raw), en: "" };
+  }
+}
+
+function fmtFechaHoraCorta(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  function p(n) { return (n < 10 ? "0" : "") + n; }
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+// tomar = true marca los pedidos como tomados; false les quita la marca
+async function marcarPedidosTomados(pedidoIds, tomar) {
+  if (!puedeGestionarAsignaciones()) { showToast("Sólo Logística puede tomar pedidos", "error"); return; }
+  var ids = (pedidoIds || []).filter(Boolean);
+  if (!ids.length) return;
+  var col = await ensurePedidosTomadoCol(!SP_COLS.pedidosTomado);
+  if (!col) {
+    alert("Falta la columna " + TOMADO_COL_NAME + " en la lista de pedidos de SharePoint.\n\n" +
+          "Hay que crearla a mano (tipo \"Varias líneas de texto\", sin texto enriquecido) y volver a intentar.");
+    return;
+  }
+  var valor = tomar ? JSON.stringify({ por: currentUser, en: new Date().toISOString() }) : "";
+  var errores = 0;
+  for (var i = 0; i < ids.length; i++) {
+    try {
+      var fields = {}; fields[col] = valor;
+      var r = await fetch(
+        "https://graph.microsoft.com/v1.0/sites/" + CONFIG.sharepointSiteId + "/lists/" + CONFIG.sharepointListId + "/items/" + ids[i] + "/fields",
+        { method: "PATCH", headers: { Authorization: "Bearer " + graphToken, "Content-Type": "application/json" }, body: JSON.stringify(fields) }
+      );
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var item = PEDIDOS_RAW_CACHE.find(function(p) { return String(p.id) === String(ids[i]); });
+      if (item) { item.fields = item.fields || {}; item.fields[col] = valor; }
+    } catch (e) {
+      errores++;
+      console.warn("No se pudo marcar el pedido " + ids[i] + ":", e);
+    }
+  }
+  renderPedidosParaAsignar();
+  renderAsigKpis();
+  if (errores) showToast("No se pudieron actualizar " + errores + " pedido(s). Probá de nuevo.", "error");
+  else showToast(tomar ? (ids.length === 1 ? "Pedido tomado" : ids.length + " pedidos tomados") : "Pedido marcado como nuevo otra vez", "success");
+}
+
+function tomarPedido(pedidoId) { marcarPedidosTomados([pedidoId], true); }
+
+function destomarPedido(pedidoId) {
+  if (!confirm("¿Volver a marcar este pedido como NUEVO?")) return;
+  marcarPedidosTomados([pedidoId], false);
+}
+
+function tomarPedidosVisibles() {
+  var ids = (window._pedidosNuevosVisibles || []).slice();
+  if (!ids.length) return;
+  if (!confirm("¿Marcar como tomados los " + ids.length + " pedido(s) nuevos que se ven en la tabla?")) return;
+  marcarPedidosTomados(ids, true);
 }
 
 // ── ORÍGENES MÚLTIPLES (un mismo camión carga en más de un campo/lote, mismo cultivo) ──
@@ -4965,6 +5072,7 @@ async function spWriteAsignacionWithRetry(listId, itemIdOrNull, asigObj) {
 async function cargarAsignacionesUI(showToastFeedback) {
   try {
     await ensurePedidosLoteCol();
+    await ensurePedidosTomadoCol();
     var dedicatedListId = await ensureAsignacionesList(false);
     var promises = [spGetListItems(CONFIG.sharepointListId, 999)];
     if (dedicatedListId) {
@@ -5439,6 +5547,8 @@ function buildPedidosSlots() {
     var f = item.fields || {};
     var lote = extractPedidoLote(f);
     var comClean = cleanPedidoComentarios(f);
+    var tomado = extractPedidoTomado(f);
+    var recibido = item.createdDateTime || f.Created || "";
     for (var di = 0; di < 7; di++) {
       var cam = parseInt(f["Camiones" + di]) || 0;
       var fk = f["Fecha" + di] || "";
@@ -5458,6 +5568,9 @@ function buildPedidosSlots() {
         camionesPedidos: cam,
         comentarios: comClean,
         origenesExtra: extractPedidoOrigenesExtra(f),
+        tomado: tomado,
+        recibido: recibido,
+        nuevo: false,
         asignaciones: []
       };
       slots.push(slot);
@@ -5490,7 +5603,26 @@ function buildPedidosSlots() {
     });
   });
 
+  // Pedido "nuevo": ningún usuario de Logística lo tomó y todavía no tiene camiones asignados en ninguno de sus días
+  var pedidoConAsig = {};
+  slots.forEach(function(s) { if (s.asignaciones.length) pedidoConAsig[s.pedidoSpId] = true; });
+  slots.forEach(function(s) { s.nuevo = !s.tomado && !pedidoConAsig[s.pedidoSpId]; });
+
   return slots;
+}
+
+// Cantidad de pedidos nuevos (sin tomar) con algún día de carga desde hoy en adelante
+function contarPedidosNuevos(slots) {
+  var todayKey = fmtDateKey(new Date(new Date().setHours(0,0,0,0)));
+  var ids = {};
+  slots.forEach(function(s) { if (s.nuevo && s.fecha >= todayKey) ids[s.pedidoSpId] = true; });
+  return Object.keys(ids).length;
+}
+
+function actualizarBadgeNuevos(n) {
+  var b = document.getElementById("logAsigNuevosBadge");
+  if (!b) return;
+  b.innerHTML = n > 0 ? "<span class=\"nuevos-count\" title=\"Pedidos nuevos sin tomar\">" + n + "</span>" : "";
 }
 
 function renderAsigKpis() {
@@ -5512,6 +5644,8 @@ function renderAsigKpis() {
     }
   });
   var pendientes7d = Math.max(0, pedidos7d - asignadosEnPedidos7d);
+  var nuevos = contarPedidosNuevos(slots);
+  actualizarBadgeNuevos(nuevos);
 
   function kpiBox(label, val, color) {
     return "<div class='card' style='margin:0;padding:12px 14px;text-align:center;'>" +
@@ -5521,6 +5655,7 @@ function renderAsigKpis() {
   }
 
   kpiDiv.innerHTML =
+    kpiBox("Pedidos nuevos sin tomar", nuevos, nuevos > 0 ? "#e67e22" : "#2d7a45") +
     kpiBox("Camiones pedidos (7 días)", pedidos7d, "#D9A300") +
     kpiBox("Asignados (7 días)", asignadosEnPedidos7d, "#2d7a45") +
     kpiBox("Pendientes de asignar", pendientes7d, pendientes7d > 0 ? "#c0392b" : "#2d7a45") +
@@ -5575,6 +5710,7 @@ function renderPedidosParaAsignar() {
     var asigCount = s.asignaciones.length;
     if (estadoFilt === "pendientes" && asigCount >= s.camionesPedidos) return false;
     if (estadoFilt === "completos" && asigCount < s.camionesPedidos) return false;
+    if (estadoFilt === "nuevos" && !s.nuevo) return false;
     if (campoFilt) {
       var nf = normStr(campoFilt);
       if (!slotCampos(s).some(function(c) { return normStr(c) === nf; })) return false;
@@ -5592,12 +5728,28 @@ function renderPedidosParaAsignar() {
     return (a.campo || "").localeCompare(b.campo || "", "es");
   });
 
+  var nuevosVisibles = {};
+  slots.forEach(function(s) { if (s.nuevo) nuevosVisibles[s.pedidoSpId] = true; });
+  window._pedidosNuevosVisibles = Object.keys(nuevosVisibles);
+
   if (slots.length === 0) {
     container.innerHTML = "<div class=\"empty-state\" style=\"padding:20px;\">No hay pedidos de camiones para el filtro seleccionado. Podés usar <strong>+ Nueva asignación directa</strong> para cargar una asignación sin pedido previo.</div>";
     return;
   }
 
-  var html = "<div class=\"table-wrapper\"><table class=\"pedidos-table\"><thead><tr>";
+  var html = "";
+  var nNuevos = window._pedidosNuevosVisibles.length;
+  if (nNuevos > 0) {
+    html += "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;background:#fff1e0;border:1.5px solid #f5c89a;border-radius:8px;\">";
+    html += "<div style=\"font-size:12.5px;font-weight:700;color:#a04000;\">🆕 " + nNuevos + (nNuevos === 1 ? " pedido nuevo" : " pedidos nuevos") + " sin tomar en esta vista</div>";
+    if (puedeGestionarAsignaciones()) {
+      html += "<button class=\"btn btn-secondary\" style=\"font-size:11px;padding:4px 10px;\" onclick=\"tomarPedidosVisibles()\">✓ Marcar todos como tomados</button>";
+    }
+    html += "</div>";
+  }
+
+  html += "<div class=\"table-wrapper\"><table class=\"pedidos-table\"><thead><tr>";
+  html += "<th style=\"text-align:left;\">Pedido</th>";
   html += "<th style=\"text-align:left;\">Fecha</th>";
   html += "<th style=\"text-align:left;\">Campo</th>";
   html += "<th style=\"text-align:left;\">Cultivo / Lote</th>";
@@ -5617,7 +5769,27 @@ function renderPedidosParaAsignar() {
       return "<span class=\"mono-tag\" style=\"display:inline-block;margin:2px;cursor:pointer;\" title=\"Click para editar\" onclick=\"abrirEdicionAsignacion('" + escHtml(a.spId) + "')\">🚛 " + escHtml(label) + "</span>";
     }).join(" ");
 
-    html += "<tr>";
+    var pid = escHtml(s.pedidoSpId);
+    var recibidoHtml = s.recibido ? "<div class=\"pedido-recibido\">Recibido " + escHtml(fmtFechaHoraCorta(s.recibido)) + "</div>" : "";
+    var estadoPedidoHtml;
+    if (s.nuevo) {
+      estadoPedidoHtml = "<span class=\"status-pill nuevo\">🆕 NUEVO</span>" +
+        (puedeGestionarAsignaciones()
+          ? " <button class=\"btn btn-secondary\" style=\"padding:2px 8px;font-size:11px;margin-left:4px;\" title=\"Marcar que ya viste este pedido (no asigna camiones)\" onclick=\"tomarPedido('" + pid + "')\">✓ Tomar</button>"
+          : "");
+    } else if (s.tomado) {
+      var tomTitle = "Tomado" + (s.tomado.por ? " por " + s.tomado.por : "") + (s.tomado.en ? " el " + fmtFechaHoraCorta(s.tomado.en) : "") +
+        (puedeGestionarAsignaciones() && !asigCount ? " — click para volver a marcarlo como nuevo" : "");
+      estadoPedidoHtml = "<span class=\"status-pill tomado\" title=\"" + escHtml(tomTitle) + "\"" +
+        (puedeGestionarAsignaciones() && !asigCount ? " style=\"cursor:pointer;\" onclick=\"destomarPedido('" + pid + "')\"" : "") +
+        ">👁 Tomado</span>" +
+        (s.tomado.por ? "<div class=\"pedido-recibido\">por " + escHtml(s.tomado.por) + "</div>" : "");
+    } else {
+      estadoPedidoHtml = "<span style=\"color:#aaa;font-size:11px;\">En gestión</span>";
+    }
+
+    html += "<tr" + (s.nuevo ? " class=\"pedido-nuevo\"" : "") + ">";
+    html += "<td style=\"text-align:left;white-space:nowrap;\">" + estadoPedidoHtml + recibidoHtml + "</td>";
     html += "<td style=\"white-space:nowrap;\">" + escHtml(fmtDateExcel(s.fecha)) + "</td>";
     html += "<td>" + escHtml(s.campo) + origenesExtraHtml(s.origenesExtra) + "</td>";
     html += "<td><span class=\"badge\">" + escHtml(s.cultivo) + "</span>" +
