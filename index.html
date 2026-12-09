@@ -1508,9 +1508,23 @@ dialog.ocv-dialog::backdrop {
                 </div>
 
                 <div class="albor-field">
+                  <label for="albor_coeficiente">Coeficiente <span class="albor-req" aria-hidden="true">*</span></label>
+                  <span id="hint_albor_coeficiente" class="albor-hint">Por defecto 1. Podés cambiarlo a mano.</span>
+                  <input type="text" id="albor_coeficiente" name="coeficiente" inputmode="decimal" pattern="\d+([.,]\d+)?" required autocomplete="off" aria-describedby="hint_albor_coeficiente" placeholder="Ej: 1" data-error="err_albor_coeficiente">
+                  <div id="err_albor_coeficiente" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Ingresá el coeficiente (solo números, ej: 1 o 0,95).</div>
+                </div>
+
+                <div class="albor-field">
                   <label for="albor_distanciaPlanta">Distancia Planta (km) <span class="albor-req" aria-hidden="true">*</span></label>
                   <input type="text" id="albor_distanciaPlanta" name="distanciaPlanta" inputmode="decimal" pattern="\d+([.,]\d+)?" required autocomplete="off" placeholder="Ej: 100" data-error="err_albor_distanciaPlanta">
                   <div id="err_albor_distanciaPlanta" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Ingresá la distancia en km.</div>
+                </div>
+
+                <div class="albor-field">
+                  <label for="albor_pagadorFlete">Pagador Flete <span class="albor-req" aria-hidden="true">*</span></label>
+                  <span id="hint_albor_pagadorFlete" class="albor-hint">Por defecto 30-71093934-5. Podés cambiarlo a mano.</span>
+                  <input type="text" id="albor_pagadorFlete" name="pagadorFlete" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="hint_albor_pagadorFlete" placeholder="Ej: 30-71093934-5" data-error="err_albor_pagadorFlete">
+                  <div id="err_albor_pagadorFlete" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Indicá el pagador del flete.</div>
                 </div>
 
                 <div class="albor-field">
@@ -8870,6 +8884,10 @@ var ALBOR_REF_COLUMNS_SPEC = [
   ["extractor", "Código extractor", 37]
 ];
 
+// Valores por defecto (editables a mano en el formulario)
+var ALBOR_DEFAULT_PAGADOR_FLETE = "30-71093934-5";
+var ALBOR_DEFAULT_COEFICIENTE = "1";
+
 var ALBOR_FIELDS = [
   { key: "modalidad", colIndex: 0, header: "Código tipo de comprobante", modes: ["both"], required: true, type: "modalidad", extractCode: true, keepOnRepeat: true },
   { key: "fechaComprobante", colIndex: 1, header: "Fecha", modes: ["both"], required: true, type: "date", elId: "albor_fechaComprobante", keepOnRepeat: true },
@@ -8878,6 +8896,7 @@ var ALBOR_FIELDS = [
   { key: "cultivo", colIndex: 12, header: "Código cultivo", modes: ["both"], required: true, refList: "cultivo", type: "combo", elId: "albor_cultivo", extractCode: true, excelType: "int", keepOnRepeat: true },
   { key: "depositoDestino", colIndex: 14, header: "Código depósito destino", modes: ["COSI"], required: true, refList: "deposito", type: "combo", elId: "albor_depositoDestino", extractCode: true, excelType: "text", keepOnRepeat: true },
   { key: "contrato", colIndex: 15, header: "Número comprobante contrato", modes: ["COS_VEI"], required: true, refList: "contrato", type: "combo", elId: "albor_contrato", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
+  { key: "pagadorFlete", colIndex: 16, header: "Pagador Flete", modes: ["both"], required: true, type: "text", elId: "albor_pagadorFlete", extractCode: false, excelType: "text", keepOnRepeat: true },
   { key: "pesoBruto", colIndex: 19, header: "Peso Origen Bruto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoBruto", excelType: "int", keepOnRepeat: false },
   { key: "pesoTara", colIndex: 20, header: "Peso Origen Tara", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoTara", excelType: "int", keepOnRepeat: false },
   { key: "pesoNeto", colIndex: 21, header: "Peso Origen Neto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoNeto", excelType: "int", keepOnRepeat: false },
@@ -8891,6 +8910,7 @@ var ALBOR_FIELDS = [
   { key: "noFumigada", colIndex: 54, header: "Check Mercadería No Fumigada", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborNoFumigada", extractCode: false, keepOnRepeat: true },
   { key: "catac", colIndex: 55, header: "Catac", modes: ["both"], required: true, refList: "catac", type: "select", elId: "albor_catac", extractCode: true, keepOnRepeat: true },
   { key: "distanciaPlanta", colIndex: 56, header: "Distancia Planta", modes: ["both"], required: true, type: "textnum", elId: "albor_distanciaPlanta", excelType: "text", keepOnRepeat: true },
+  { key: "coeficiente", colIndex: 58, header: "Coeficiente", modes: ["both"], required: true, type: "textnum", elId: "albor_coeficiente", excelType: "text", keepOnRepeat: true },
   { key: "entregador", colIndex: 62, header: "Código entregador", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_entregador", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
   { key: "intermediario", colIndex: 64, header: "Código intermediario", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_intermediario", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
   { key: "remitente", colIndex: 65, header: "Código remitente", modes: ["COS_VEI"], required: false, refList: "entregador_remitente", type: "combo", elId: "albor_remitente", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
@@ -10018,6 +10038,11 @@ function alborApplyDefaults(keepModalidad) {
   var rProd = document.querySelector("#alborForm input[name='alborComoProductor'][value='" + siVal + "']");
   if (rProd) rProd.checked = true;
 
+  var pagEl = document.getElementById("albor_pagadorFlete");
+  if (pagEl) pagEl.value = ALBOR_DEFAULT_PAGADOR_FLETE;
+  var coefEl = document.getElementById("albor_coeficiente");
+  if (coefEl) coefEl.value = ALBOR_DEFAULT_COEFICIENTE;
+
   var fEl = document.getElementById("albor_fechaPartida");
   var fcEl = document.getElementById("albor_fechaComprobante");
   var hEl = document.getElementById("albor_horaPartida");
@@ -10198,6 +10223,9 @@ function loadAlborLote() {
   ALBOR_STATE.lote.forEach(function(r) {
     if (!r) return;
     if (!r.fechaComprobante && r.fechaPartida) r.fechaComprobante = r.fechaPartida;
+    // Filas guardadas antes de existir Pagador Flete / Coeficiente: completar con los valores por defecto
+    if (r.pagadorFlete == null) r.pagadorFlete = ALBOR_DEFAULT_PAGADOR_FLETE;
+    if (r.coeficiente == null) r.coeficiente = ALBOR_DEFAULT_COEFICIENTE;
     if (r.id) ALBOR_STATE.selectedIds[r.id] = true;
   });
 }
