@@ -2534,7 +2534,7 @@ async function initMsal() {
   });
   await msalInstance.initialize();
   var response = await msalInstance.handleRedirectPromise();
-  if (response) { currentAccount = response.account; graphToken = response.accessToken; await showApp(); return; }
+  if (response) { currentAccount = response.account; setGraphTokenFromResult(response); await showApp(); return; }
   var accounts = msalInstance.getAllAccounts();
   if (accounts.length > 0) { currentAccount = accounts[0]; await acquireTokenSilent(); await showApp(); return; }
   try {
@@ -2545,19 +2545,61 @@ async function initMsal() {
   await msalInstance.loginRedirect({ scopes: ["Sites.ReadWrite.All", "User.Read"] });
 }
 
-async function acquireTokenSilent() {
-  try {
-    var result = await msalInstance.acquireTokenSilent({ account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"] });
-    graphToken = result.accessToken;
-  } catch(e) {
-    try {
-      var r2 = await msalInstance.acquireTokenPopup({ account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"] });
-      graphToken = r2.accessToken;
-    } catch(e2) {
-      await msalInstance.acquireTokenRedirect({ account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"] });
-    }
-  }
+var graphTokenExpiresOn = 0;
+var _tokenRefreshPromise = null;
+
+function setGraphTokenFromResult(r) {
+  if (!r || !r.accessToken) return;
+  graphToken = r.accessToken;
+  graphTokenExpiresOn = r.expiresOn ? new Date(r.expiresOn).getTime() : 0;
 }
+
+// forceRefresh=true ignora la caché de MSAL (necesario cuando Graph responde 401 "Invalid token lifetime"
+// con un token que MSAL todavía considera vigente, p. ej. por reloj de la PC desfasado o sesión larga).
+async function acquireTokenSilent(forceRefresh) {
+  if (_tokenRefreshPromise) {
+    await _tokenRefreshPromise.catch(function(){});
+    if (!forceRefresh) return;
+  }
+  _tokenRefreshPromise = (async function() {
+    var req = { account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"], forceRefresh: Boolean(forceRefresh) };
+    try {
+      setGraphTokenFromResult(await msalInstance.acquireTokenSilent(req));
+    } catch(e) {
+      try {
+        setGraphTokenFromResult(await msalInstance.acquireTokenPopup({ account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"] }));
+      } catch(e2) {
+        await msalInstance.acquireTokenRedirect({ account: currentAccount, scopes: ["Sites.ReadWrite.All", "User.Read"] });
+      }
+    }
+  })();
+  try { await _tokenRefreshPromise; } finally { _tokenRefreshPromise = null; }
+}
+
+// Todas las llamadas a Graph pasan por acá: renueva el token antes de que venza y, si Graph
+// responde 401 (token vencido), lo renueva a la fuerza y reintenta una vez con el token nuevo.
+(function installGraphAuthRefresh() {
+  var origFetch = window.fetch.bind(window);
+  function withFreshAuth(init) {
+    var h = Object.assign({}, init.headers);
+    h.Authorization = "Bearer " + graphToken;
+    return Object.assign({}, init, { headers: h });
+  }
+  window.fetch = async function(input, init) {
+    var url = typeof input === "string" ? input : ((input && input.url) || "");
+    var auth = init && init.headers && init.headers.Authorization;
+    if (url.indexOf("https://graph.microsoft.com/") !== 0 || typeof auth !== "string" || auth.indexOf("Bearer ") !== 0 || !currentAccount || !msalInstance) {
+      return origFetch(input, init);
+    }
+    if (graphTokenExpiresOn && graphTokenExpiresOn - Date.now() < 5 * 60 * 1000) {
+      try { await acquireTokenSilent(); } catch(e) {}
+    }
+    var res = await origFetch(input, withFreshAuth(init));
+    if (res.status !== 401) return res;
+    try { await acquireTokenSilent(true); } catch(e) { return res; }
+    return origFetch(input, withFreshAuth(init));
+  };
+})();
 
 async function spGetListItems(listId, topCount) {
   var items = [];
