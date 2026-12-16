@@ -331,6 +331,26 @@ details.group-block:not([open])::details-content {
 .carga-total { font-size: 13px; font-weight: 700; margin-top: 8px; color: var(--dark); }
 .carga-nota { font-size: 11.5px; color: #777; margin-top: 8px; }
 .carga-errores { color: #b00020; font-size: 12.5px; font-weight: 600; margin-top: 8px; }
+/* Lote informado al llegar y carta de porte (CP) emitida */
+.evt-sindef { color: #9a5b00; font-weight: 700; }
+.evt-cp { background: #f1e8fb; color: #5b2a86; }
+.evt-btn-cp { background: #fff; color: #5b2a86; border: 1.5px solid #5b2a86; }
+.evt-btn-cp:hover { background: #f1e8fb; }
+.evt-cp-alerta { display: block; font-size: 11px; font-weight: 700; color: #b00020; background: #fdecea; border-radius: 6px; padding: 3px 7px; white-space: normal; max-width: 260px; }
+.aviso-cp { background: #fff7e6; border: 1px solid #f5c26b; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #6b4500; margin: 0 0 12px; }
+.aviso-cp.aviso-cp-alerta { background: #fdecea; border-color: #f1a7a0; color: #8a1c12; }
+.aviso-info { background: #f5f8ff; border: 1px solid #d6e2fb; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #1d3f72; margin: 0 0 12px; }
+.llegada-pregunta { font-size: 18px; font-weight: 800; color: var(--dark); margin: 2px 0 4px; }
+.llegada-detalle { font-size: 12.5px; color: #555; }
+.llegada-opciones { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.llegada-opciones .btn { width: 100%; padding: 12px 14px; font-size: 14px; font-weight: 700; text-align: left; }
+.btn-si { background: #1b6e3a; color: #fff; }
+.btn-si:hover { background: #155a2f; }
+.btn-nosabe { background: #fff7e6; color: #6b4500; border: 1.5px solid #f5c26b; }
+.btn-no { background: #fff; color: #b00020; border: 1.5px solid #e8a29b; }
+.lote-sel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lote-sel-grid select, .lote-sel-grid input { width: 100%; padding: 8px; font-size: 14px; }
+@media (max-width: 520px) { .lote-sel-grid { grid-template-columns: 1fr; } }
 
 .toast {
   position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 400px; margin: 0 auto;
@@ -1789,6 +1809,35 @@ dialog.ocv-dialog::backdrop {
       <div style="display:flex;gap:8px;margin-left:auto;">
         <button class="btn btn-secondary" onclick="cerrarModalCarga()">Cerrar</button>
         <button class="btn btn-primary" id="btnGuardarCarga" onclick="guardarConfirmacionCarga()">Confirmar carga</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LLEGÓ EL CAMIÓN: ¿EN QUÉ LOTE CARGA? (OPERADOR) -->
+<div class="modal-overlay" id="modalLlegadaOverlay">
+  <div class="modal" style="max-width:520px;" role="dialog" aria-modal="true" aria-labelledby="modalLlegadaTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="modalLlegadaTitle">Llegó el camión</div>
+      <button class="modal-close" onclick="cerrarModalLlegada()" aria-label="Cerrar">&#x2715;</button>
+    </div>
+    <div id="modalLlegadaContent"></div>
+  </div>
+</div>
+
+<!-- MODAL CARTA DE PORTE EMITIDA (LOGÍSTICA) -->
+<div class="modal-overlay" id="modalCpOverlay">
+  <div class="modal" style="max-width:560px;" role="dialog" aria-modal="true" aria-labelledby="modalCpTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="modalCpTitle">Marcar CP emitida</div>
+      <button class="modal-close" onclick="cerrarModalCp()" aria-label="Cerrar">&#x2715;</button>
+    </div>
+    <div id="modalCpContent"></div>
+    <div class="actions" style="justify-content:space-between;margin-top:14px;">
+      <button class="btn btn-danger" id="btnQuitarCp" style="display:none;" onclick="quitarCpEmitida()">Quitar marca</button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button class="btn btn-secondary" onclick="cerrarModalCp()">Cancelar</button>
+        <button class="btn btn-primary" id="btnGuardarCp" onclick="guardarCpEmitida()">Marcar CP emitida</button>
       </div>
     </div>
   </div>
@@ -4763,7 +4812,9 @@ var ASIG_DESIRED_COLS = [
   { name: "DatosJSON", multiline: true },
   // Eventos registrados por el operador (JSON). Logística no los escribe al editar la asignación.
   { name: "EventoLlegada", multiline: true },
-  { name: "EventoCarga", multiline: true }
+  { name: "EventoCarga", multiline: true },
+  // Carta de porte emitida (JSON). La escribe Logística: al exportar a Albor o a mano.
+  { name: "EventoCP", multiline: true }
 ];
 
 async function ensureAsignacionesList(autoCreate) {
@@ -4958,11 +5009,12 @@ function parseAsignacionSpItem(item, sourceListId) {
     asignadoPor: pick("AsignadoPor", "asignadoPor"),
     fechaAsignacion: pick("FechaAsignacion", "fechaAsignacion"),
     llegada: parseEventoAsignacion(getAsigField(f, "EventoLlegada")),
-    carga: parseEventoAsignacion(getAsigField(f, "EventoCarga"))
+    carga: parseEventoAsignacion(getAsigField(f, "EventoCarga")),
+    cp: parseEventoAsignacion(getAsigField(f, "EventoCP"))
   };
 }
 
-// Evento guardado como JSON en EventoLlegada / EventoCarga. Devuelve null si no hay evento válido.
+// Evento guardado como JSON en EventoLlegada / EventoCarga / EventoCP. Devuelve null si no hay evento válido.
 function parseEventoAsignacion(raw) {
   if (!raw) return null;
   try {
@@ -5371,7 +5423,7 @@ function buildAsignacionesTableHtml(rows, isLogistica, opts) {
   if (isLogistica) html += "<th>Pedido por</th>";
   html += "<th style=\"text-align:left;\">Comentarios</th>";
   html += "<th>Orden de carga</th>";
-  html += "<th class=\"th-evento\" style=\"text-align:left;\">" + (esOperador ? "Llegada y carga" : "Llegada / Carga") + "</th>";
+  html += "<th class=\"th-evento\" style=\"text-align:left;\">" + (esOperador ? "Llegada, carga y CP" : "Llegada / Carga / CP") + "</th>";
   if (isLogistica) html += "<th>Acciones</th>";
   html += "</tr></thead><tbody>";
 
@@ -6252,11 +6304,16 @@ async function eliminarAsignacion(spId) {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // EVENTOS DEL CAMIÓN ASIGNADO: LLEGADA Y CONFIRMACIÓN DE CARGA (OPERADOR)
-// Se guardan como JSON en las columnas EventoLlegada / EventoCarga de Asignaciones_Camiones.
+// Se guardan como JSON en las columnas EventoLlegada / EventoCarga / EventoCP de Asignaciones_Camiones.
 // Son informativos: no bloquean la emisión de OCV ni la carta de porte.
-//   EventoLlegada: { fecha: ISO, por, automatica? }
+//   EventoLlegada: { fecha: ISO, por, automatica?,
+//                    loteCarga?: { estado: "asignado"|"otro"|"sin_definir", campo, lote, fecha, por } }
+//                  loteCarga es la respuesta del operador a «¿Carga en el lote X?» al marcar la llegada.
 //   EventoCarga:   { fecha: ISO, por, kgTotal: n|null, kgParcial: bool,
 //                    origenes: [{ campo, lote, kg: n|null }], previsto: { campo, lote, cultivo }, obs, primeraConfirmacion? }
+//   EventoCP:      { fecha: ISO, por, via: "albor"|"manual", campo, lote, nro?, cultivoAlbor?, archivo?,
+//                    primeraEmision?, editado?: { fecha, por } }
+//                  Carta de porte emitida por Logística. Una vez emitida, cualquier cambio de origen se corrige en Albor.
 // ═══════════════════════════════════════════════════════════════════════════
 var KG_MAX_CAMION = 80000;
 var _cargaModal = null;
@@ -6343,17 +6400,98 @@ function resumenOrigenCarga(carga, a) {
   return txt;
 }
 
-function buildEventosAsignacionHtml(a, esOperador) {
+// "Lote 5" (mismo campo que la asignación) o "Otro Campo · Lote 5"
+function fmtOrigenCorto(o, a) {
+  if (!o) return "";
+  var txt = o.lote ? ("Lote " + o.lote) : "sin lote";
+  if (!a || normStr(o.campo) !== normStr(a.campo)) txt = (o.campo || "-") + " · " + txt;
+  return txt;
+}
+
+function mismoOrigen(x, y) {
+  return Boolean(x && y) && normStr(x.campo) === normStr(y.campo) && normStr(x.lote) === normStr(y.lote);
+}
+
+// Lote informado por el operador al marcar la llegada (null si no lo informó)
+function loteLlegadaInfo(a) {
+  return (a && a.llegada && a.llegada.loteCarga) || null;
+}
+
+// Mejor dato del origen real: la carga confirmada manda; si no, el lote informado al llegar. null si no se sabe.
+function origenRealConocido(a) {
+  if (!a) return null;
+  if (a.carga && a.carga.origenes && a.carga.origenes.length) {
+    return { origenes: a.carga.origenes.filter(function(o) { return o && o.campo; }), fuente: "carga" };
+  }
+  var lc = loteLlegadaInfo(a);
+  if (lc && (lc.estado === "asignado" || lc.estado === "otro") && lc.campo) {
+    return { origenes: [{ campo: lc.campo, lote: lc.lote || "" }], fuente: "llegada" };
+  }
+  return null;
+}
+
+// Origen sugerido para la CP: carga confirmada (si fue de un solo lote) > lote informado al llegar > asignación
+function origenSugeridoParaCp(a) {
+  var real = origenRealConocido(a);
+  if (real && real.origenes.length === 1) return { campo: real.origenes[0].campo, lote: real.origenes[0].lote || "" };
+  return { campo: a.campo || "", lote: a.lote || "" };
+}
+
+// ¿La CP emitida no coincide con donde carga el camión? null si coincide o si no hay con qué comparar.
+function conflictoCp(a) {
+  if (!a || !a.cp || !a.cp.campo) return null;
+  var real = origenRealConocido(a);
+  if (!real || !real.origenes.length) return null;
+  var cpO = { campo: a.cp.campo, lote: a.cp.lote || "" };
+  var incluido = real.origenes.some(function(o) { return mismoOrigen(o, cpO); });
+  if (!incluido) return { tipo: "distinto", real: real.origenes, fuente: real.fuente };
+  if (real.origenes.length > 1) return { tipo: "multi", real: real.origenes, fuente: real.fuente };
+  return null;
+}
+
+function textoConflictoCp(a, conf) {
+  if (!conf) return "";
+  if (conf.tipo === "multi") {
+    return "Cargó en " + conf.real.length + " lotes y la CP tiene uno solo: completala en Albor.";
+  }
+  return "La CP dice " + fmtOrigenCorto(a.cp, a) + " pero " + (conf.fuente === "carga" ? "cargó" : "carga") + " en " +
+         conf.real.map(function(o) { return fmtOrigenCorto(o, a); }).join(" + ") + ": corregila en Albor.";
+}
+
+function puedeGestionarCp() {
+  return currentUserRol === "logistica" || esAdminOSuper();
+}
+
+// opts.sinAcciones: sólo lectura (p. ej. dentro del modal de pre-carga de Albor)
+function buildEventosAsignacionHtml(a, esOperador, opts) {
   var id = escHtml(String(a.spId || ""));
-  var puede = esOperador && puedeRegistrarEventosCarga();
+  var sinAcciones = !!(opts && opts.sinAcciones);
+  var puede = esOperador && puedeRegistrarEventosCarga() && !sinAcciones;
   var html = "<div class=\"evt-box\">";
-  // Llegada
+  // Llegada (y lote en el que carga, informado al llegar)
   html += "<div class=\"evt-line\">";
   if (a.llegada) {
     html += "<span class=\"evt-badge evt-llego\" title=\"Registrado por " + escHtml(a.llegada.por || "-") + (a.llegada.automatica ? " al confirmar la carga" : "") + "\">🚛 Llegó · " + escHtml(fmtEventoHora(a.llegada.fecha)) + "</span>";
-    if (puede && !a.carga) html += "<button type=\"button\" class=\"evt-link\" onclick=\"deshacerLlegadaCamion('" + id + "')\" title=\"Quitar la marca de llegada\">deshacer</button>";
+    var lc = loteLlegadaInfo(a);
+    // Con la carga confirmada, el origen real lo muestra la línea de carga
+    if (!a.carga) {
+      var tipLc = lc ? (" title=\"Informado por " + escHtml(lc.por || a.llegada.por || "-") + (lc.fecha ? (" el " + escHtml(fmtEventoHora(lc.fecha))) : "") + "\"") : "";
+      if (lc && lc.estado === "asignado") {
+        html += "<span class=\"evt-origen\"" + tipLc + ">✓ carga en " + escHtml(fmtOrigenCorto(lc, a)) + "</span>";
+      } else if (lc && lc.estado === "otro") {
+        var previsto = origenesPrevistosAsignacion(a).some(function(o) { return mismoOrigen(o, lc); });
+        html += "<span class=\"evt-origen" + (previsto ? "" : " evt-difiere") + "\"" + tipLc + ">" + (previsto ? "" : "⚠ ") + "carga en " + escHtml(fmtOrigenCorto(lc, a)) + (previsto ? "" : " (no el asignado)") + "</span>";
+      } else if (lc && lc.estado === "sin_definir") {
+        html += "<span class=\"evt-origen evt-sindef\"" + tipLc + ">❓ lote a definir</span>";
+      }
+      if (puede) {
+        html += "<button type=\"button\" class=\"evt-link\" onclick=\"abrirModalLlegada('" + id + "',true)\" title=\"Informar en qué lote carga\">" +
+                ((lc && lc.estado !== "sin_definir") ? "cambiar lote" : "informar lote") + "</button>";
+        html += "<button type=\"button\" class=\"evt-link\" onclick=\"deshacerLlegadaCamion('" + id + "')\" title=\"Quitar la marca de llegada\">deshacer</button>";
+      }
+    }
   } else if (puede) {
-    html += "<button type=\"button\" class=\"btn evt-btn evt-btn-llegada\" onclick=\"marcarLlegadaCamion('" + id + "')\">🚛 Llegó el camión</button>";
+    html += "<button type=\"button\" class=\"btn evt-btn evt-btn-llegada\" onclick=\"abrirModalLlegada('" + id + "',false)\">🚛 Llegó el camión</button>";
   } else {
     html += "<span class=\"evt-badge evt-pend\">⏳ Sin llegada</span>";
   }
@@ -6372,6 +6510,23 @@ function buildEventosAsignacionHtml(a, esOperador) {
   } else {
     html += "<span class=\"evt-badge evt-pend\">Carga sin confirmar</span>";
   }
+  html += "</div>";
+  // Carta de porte (CP)
+  var gestionaCp = !esOperador && puedeGestionarCp() && !sinAcciones;
+  html += "<div class=\"evt-line\">";
+  if (a.cp) {
+    var tipCp = (a.cp.via === "albor" ? "Emitida desde Exportar Albor" : "Marcada como emitida") + " por " + (a.cp.por || "-") + " el " + fmtEventoHora(a.cp.fecha) +
+                (a.cp.nro ? (" · CP N° " + a.cp.nro) : "") + (a.cp.cultivoAlbor ? (" · Cultivo Albor: " + a.cp.cultivoAlbor) : "") +
+                (a.cp.editado ? (" · Editada por " + (a.cp.editado.por || "-") + " el " + fmtEventoHora(a.cp.editado.fecha)) : "");
+    html += "<span class=\"evt-badge evt-cp\" title=\"" + escHtml(tipCp) + "\">📄 CP emitida" + (a.cp.campo ? (" · " + escHtml(fmtOrigenCorto(a.cp, a))) : "") + "</span>";
+    if (gestionaCp) html += "<button type=\"button\" class=\"evt-link\" onclick=\"abrirModalCp('" + id + "')\">editar</button>";
+    var conf = conflictoCp(a);
+    if (conf) html += "<span class=\"evt-cp-alerta\">⚠ " + escHtml(textoConflictoCp(a, conf)) + "</span>";
+  } else if (gestionaCp) {
+    html += "<button type=\"button\" class=\"btn evt-btn evt-btn-cp\" onclick=\"abrirModalCp('" + id + "')\" title=\"Usalo si la CP se hizo sin pasar por Exportar Albor\">📄 Marcar CP emitida</button>";
+  } else {
+    html += "<span class=\"evt-badge evt-pend\">📄 CP sin emitir</span>";
+  }
   html += "</div></div>";
   return html;
 }
@@ -6382,10 +6537,13 @@ function getAsigEventoCol(canonical) {
   return (SP_COLS.asigColMap && SP_COLS.asigColMap[key]) || "";
 }
 
-async function asegurarColumnasEventos(listId) {
-  if (getAsigEventoCol("EventoLlegada") && getAsigEventoCol("EventoCarga")) return true;
+// Devuelve las columnas de evento que siguen faltando en la lista (vacío = están todas)
+async function asegurarColumnasEventos(listId, requeridas) {
+  requeridas = (requeridas && requeridas.length) ? requeridas : ["EventoLlegada", "EventoCarga"];
+  function faltantes() { return requeridas.filter(function(c) { return !getAsigEventoCol(c); }); }
+  if (!faltantes().length) return [];
   await ensureAsignacionesColumns(listId, true);
-  return Boolean(getAsigEventoCol("EventoLlegada") && getAsigEventoCol("EventoCarga"));
+  return faltantes();
 }
 
 function validarListaEventos(asig) {
@@ -6411,10 +6569,11 @@ async function leerAsignacionFresca(asig) {
 // Escribe SÓLO las columnas de eventos indicadas (null = borrar el evento)
 async function guardarEventosAsignacion(asig, eventos) {
   validarListaEventos(asig);
-  var ok = await asegurarColumnasEventos(asig._listId);
+  var faltan = await asegurarColumnasEventos(asig._listId, Object.keys(eventos));
   // La app no puede crear columnas (su permiso es Sites.ReadWrite.All; crear columnas requiere Sites.Manage.All)
-  if (!ok) throw new Error("faltan las columnas EventoLlegada y EventoCarga en la lista " + (CONFIG.asignacionesListName || "Asignaciones_Camiones") +
-    " de SharePoint. Hay que crearlas a mano (tipo \"Varias líneas de texto\", sin texto enriquecido) y volver a intentar.");
+  if (faltan.length) throw new Error((faltan.length > 1 ? "faltan las columnas " : "falta la columna ") + faltan.join(" y ") + " en la lista " +
+    (CONFIG.asignacionesListName || "Asignaciones_Camiones") + " de SharePoint. Hay que crear" + (faltan.length > 1 ? "las" : "la") +
+    " a mano (tipo \"Varias líneas de texto\", sin texto enriquecido) y volver a intentar.");
   var fields = {};
   Object.keys(eventos).forEach(function(canonical) {
     var v = eventos[canonical];
@@ -6430,13 +6589,14 @@ async function guardarEventosAsignacion(asig, eventos) {
   }
 }
 
-function actualizarAsignacionEnCache(fresh) {
+function actualizarAsignacionEnCache(fresh, sinRender) {
   for (var i = 0; i < ASIGNACIONES_CACHE.length; i++) {
     if (String(ASIGNACIONES_CACHE[i].spId) === String(fresh.spId)) {
       ASIGNACIONES_CACHE[i] = fresh;
       break;
     }
   }
+  if (sinRender) return;
   renderOperadorAsignaciones();
   renderLogisticaAsignaciones();
 }
@@ -6445,31 +6605,179 @@ function getAsigCache(spId) {
   return ASIGNACIONES_CACHE.find(function(a) { return String(a.spId) === String(spId); }) || null;
 }
 
-// ── Llegada ──
-async function marcarLlegadaCamion(spId) {
+// ── Llegada: «¿Carga en el lote X?» ──
+// modoLote=false: botón «Llegó el camión» (registra la llegada con la respuesta).
+// modoLote=true: «informar / cambiar lote» después de la llegada (conserva la hora de llegada).
+var _llegadaModal = null;
+
+function abrirModalLlegada(spId, modoLote) {
   if (!puedeRegistrarEventosCarga()) { showToast("Sólo el operador puede registrar la llegada", "error"); return; }
+  var a = getAsigCache(spId);
+  if (!a) { showToast("No se encontró la asignación. Actualizá la lista.", "error"); return; }
+  var tieneLote = Boolean(a.campo && a.lote);
+  var lc = loteLlegadaInfo(a);
+  var ini = (lc && lc.estado === "otro") ? { campo: lc.campo, lote: lc.lote || "" } : { campo: a.campo || "", lote: tieneLote ? "" : (a.lote || "") };
+  _llegadaModal = {
+    spId: String(a.spId), asig: a, modoLote: !!modoLote,
+    paso: tieneLote ? "pregunta" : "elegir",
+    campo: ini.campo, lote: ini.lote, guardando: false
+  };
+  renderModalLlegada();
+  document.getElementById("modalLlegadaOverlay").classList.add("open");
+}
+
+function cerrarModalLlegada() {
+  document.getElementById("modalLlegadaOverlay").classList.remove("open");
+  _llegadaModal = null;
+}
+
+function avisoCpEmitidaHtml(a, origenNuevo) {
+  if (!a || !a.cp) return "";
+  var cpTxt = a.cp.campo ? fmtOrigenCorto(a.cp, a) : "";
+  var distinto = origenNuevo && a.cp.campo && !mismoOrigen(origenNuevo, a.cp);
+  return "<div class=\"aviso-cp" + (distinto ? " aviso-cp-alerta" : "") + "\">📄 <strong>La CP de este camión ya fue emitida</strong>" +
+         (cpTxt ? (" con <strong>" + escHtml(cpTxt) + "</strong>") : "") + " (" + escHtml(a.cp.por || "Logística") + ", " + escHtml(fmtEventoHora(a.cp.fecha)) + ")." +
+         " Si carga en otro lote, el cambio lo tiene que hacer Logística en Albor: avisales." + "</div>";
+}
+
+function renderModalLlegada() {
+  var m = _llegadaModal;
+  if (!m) return;
+  var a = m.asig;
+  var tieneLote = Boolean(a.campo && a.lote);
+  document.getElementById("modalLlegadaTitle").textContent = m.modoLote ? "¿En qué lote carga?" : "Llegó el camión";
+  var sub = [a.fecha ? fmtDateExcel(a.fecha) : "", a.chofer, a.patente, a.transportista].filter(Boolean).join(" · ");
+  var html = "<div class=\"carga-sub\">" + escHtml(sub || "Camión asignado") + "</div>";
+  html += avisoCpEmitidaHtml(a, m.paso === "elegir" && m.campo ? { campo: m.campo, lote: m.lote } : null);
+  var dis = m.guardando ? " disabled" : "";
+
+  if (m.paso === "pregunta") {
+    html += "<div class=\"llegada-pregunta\">¿Carga en el Lote " + escHtml(a.lote) + "?</div>";
+    html += "<div class=\"llegada-detalle\">" + escHtml(a.campo) + (a.cultivo ? (" · " + escHtml(a.cultivo)) : "") +
+            ((a.origenesExtra && a.origenesExtra.length) ? (" · también previsto: " + escHtml(fmtOrigenesExtraTxt(a.origenesExtra, ", "))) : "") + "</div>";
+    html += "<div class=\"llegada-opciones\">" +
+      "<button type=\"button\" class=\"btn btn-si\"" + dis + " onclick=\"guardarLlegadaConLote('asignado')\">✓ Sí, carga en el Lote " + escHtml(a.lote) + "</button>" +
+      "<button type=\"button\" class=\"btn btn-nosabe\"" + dis + " onclick=\"guardarLlegadaConLote('sin_definir')\">❓ No sé todavía</button>" +
+      "<button type=\"button\" class=\"btn btn-no\"" + dis + " onclick=\"pasoLlegadaElegirLote()\">✕ No, carga en otro lote</button>" +
+      "</div>";
+  } else {
+    var campos = camposOpcionesCarga(a, m.campo);
+    var lotes = lotesOpcionesCarga(a, m.campo, m.lote);
+    html += "<div class=\"llegada-pregunta\" style=\"font-size:16px;\">¿En qué lote carga efectivamente?</div>";
+    if (tieneLote) html += "<div class=\"llegada-detalle\">Asignado: " + escHtml(a.campo) + " · Lote " + escHtml(a.lote) + "</div>";
+    html += "<div class=\"lote-sel-grid\" style=\"margin-top:12px;\">" +
+      "<div class=\"field\"><label for=\"llegadaCampo\">Campo</label><select id=\"llegadaCampo\"" + dis + " onchange=\"setLlegadaOrigen('campo',this.value)\">" +
+        "<option value=\"\">-- Campo --</option>" +
+        campos.map(function(c) { return "<option value=\"" + escHtml(c) + "\"" + (c === m.campo ? " selected" : "") + ">" + escHtml(c) + "</option>"; }).join("") +
+      "</select></div>" +
+      "<div class=\"field\"><label for=\"llegadaLote\">Lote</label><select id=\"llegadaLote\"" + dis + " onchange=\"setLlegadaOrigen('lote',this.value)\">" +
+        "<option value=\"\">" + (lotes.length ? "-- Elegí el lote --" : "— Sin lote —") + "</option>" +
+        lotes.map(function(l) { return "<option value=\"" + escHtml(l) + "\"" + (l === m.lote ? " selected" : "") + ">" + escHtml(l) + "</option>"; }).join("") +
+      "</select></div>" +
+      "</div>";
+    html += "<div id=\"llegadaErrores\" class=\"carga-errores\"></div>";
+    html += "<div class=\"actions\" style=\"justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:8px;\">" +
+      (tieneLote
+        ? "<button type=\"button\" class=\"btn btn-secondary\"" + dis + " onclick=\"pasoLlegadaPregunta()\">← Volver</button>"
+        : "<button type=\"button\" class=\"btn btn-nosabe\"" + dis + " onclick=\"guardarLlegadaConLote('sin_definir')\">❓ No sé todavía</button>") +
+      "<button type=\"button\" class=\"btn btn-primary\"" + dis + " onclick=\"guardarLlegadaConLote('otro')\">" + (m.guardando ? "Guardando..." : (m.modoLote ? "Guardar lote" : "Confirmar llegada")) + "</button>" +
+      "</div>";
+  }
+  if (m.paso === "pregunta") {
+    html += "<div class=\"actions\" style=\"justify-content:flex-end;margin-top:10px;\"><button type=\"button\" class=\"btn btn-secondary\" onclick=\"cerrarModalLlegada()\">Cancelar</button></div>";
+  }
+  html += "<div class=\"carga-nota\">" + (m.modoLote ? "Se guarda en qué lote carga; la hora de llegada no cambia." : "Se registra la llegada con la hora actual.") +
+          " Logística lo ve antes de emitir la carta de porte.</div>";
+  document.getElementById("modalLlegadaContent").innerHTML = html;
+}
+
+function pasoLlegadaElegirLote() {
+  if (!_llegadaModal) return;
+  _llegadaModal.paso = "elegir";
+  renderModalLlegada();
+}
+
+function pasoLlegadaPregunta() {
+  if (!_llegadaModal) return;
+  _llegadaModal.paso = "pregunta";
+  renderModalLlegada();
+}
+
+function setLlegadaOrigen(key, val) {
+  if (!_llegadaModal) return;
+  _llegadaModal[key] = val;
+  if (key === "campo") {
+    var lotes = lotesOpcionesCarga(_llegadaModal.asig, val, "");
+    _llegadaModal.lote = lotes.length === 1 ? lotes[0] : "";
+  }
+  renderModalLlegada();
+}
+
+// Arma el loteCarga de la respuesta. Devuelve { lc } o { error }. No accede al DOM (se puede testear).
+function construirLoteCargaLlegada(a, estado, campo, lote, lotesDisponibles) {
+  if (estado === "asignado") return { lc: { estado: "asignado", campo: a.campo || "", lote: a.lote || "" } };
+  if (estado === "sin_definir") return { lc: { estado: "sin_definir", campo: "", lote: "" } };
+  campo = String(campo || "").trim();
+  lote = String(lote || "").trim();
+  if (!campo) return { error: "Elegí el campo donde carga." };
+  if (!lote && lotesDisponibles && lotesDisponibles.length) return { error: "Elegí el lote donde carga (o volvé y elegí «No sé todavía»)." };
+  var o = { campo: campo, lote: lote };
+  if (a.campo && a.lote && mismoOrigen(o, { campo: a.campo, lote: a.lote })) return { lc: { estado: "asignado", campo: a.campo, lote: a.lote } };
+  return { lc: { estado: "otro", campo: campo, lote: lote } };
+}
+
+async function guardarLlegadaConLote(estado) {
+  var m = _llegadaModal;
+  if (!m || m.guardando) return;
+  if (!puedeRegistrarEventosCarga()) { showToast("Sólo el operador puede registrar la llegada", "error"); return; }
+  var res = construirLoteCargaLlegada(m.asig, estado, m.campo, m.lote, lotesOpcionesCarga(m.asig, m.campo, ""));
+  if (res.error) {
+    var errEl = document.getElementById("llegadaErrores");
+    if (errEl) errEl.textContent = res.error;
+    return;
+  }
+  var ahora = new Date().toISOString();
+  var lc = Object.assign(res.lc, { fecha: ahora, por: currentUser || "" });
+  m.guardando = true;
+  renderModalLlegada();
   try {
-    var asig = getAsigCache(spId);
-    validarListaEventos(asig);
-    var fresh = await leerAsignacionFresca(asig);
-    if (fresh.llegada) {
+    validarListaEventos(m.asig);
+    var fresh = await leerAsignacionFresca(m.asig);
+    if (fresh.carga) {
       actualizarAsignacionEnCache(fresh);
-      showToast("La llegada ya estaba registrada (" + fmtEventoHora(fresh.llegada.fecha) + ")", "success");
+      cerrarModalLlegada();
+      showToast("La carga de este camión ya fue confirmada: si el origen es otro, corregilo en «ver / editar» de la carga.", "error");
       return;
     }
-    var ev = { fecha: new Date().toISOString(), por: currentUser || "" };
+    var yaEstaba = Boolean(fresh.llegada);
+    var ev = yaEstaba ? Object.assign({}, fresh.llegada, { loteCarga: lc }) : { fecha: ahora, por: currentUser || "", loteCarga: lc };
     await guardarEventosAsignacion(fresh, { EventoLlegada: ev });
     fresh.llegada = ev;
     actualizarAsignacionEnCache(fresh);
-    showToast("Llegada registrada: " + [fresh.chofer, fresh.patente].filter(Boolean).join(" · "), "success");
+    cerrarModalLlegada();
+    var txtLote = lc.estado === "sin_definir" ? "lote a definir" : ("carga en " + fmtOrigenCorto(lc, fresh));
+    var conf = conflictoCp(fresh);
+    if (conf) {
+      showToast("⚠ " + textoConflictoCp(fresh, conf) + " Avisale a Logística.", "error");
+    } else if (m.modoLote || yaEstaba) {
+      showToast("Lote actualizado: " + txtLote, "success");
+    } else {
+      showToast("Llegada registrada (" + txtLote + "): " + [fresh.chofer, fresh.patente].filter(Boolean).join(" · "), "success");
+    }
   } catch (e) {
-    showToast("No se pudo registrar la llegada: " + e.message, "error");
+    if (_llegadaModal) {
+      _llegadaModal.guardando = false;
+      renderModalLlegada();
+      var errEl2 = document.getElementById("llegadaErrores");
+      if (errEl2) errEl2.textContent = "No se pudo guardar: " + e.message;
+      else showToast("No se pudo registrar la llegada: " + e.message, "error");
+    }
   }
 }
 
 async function deshacerLlegadaCamion(spId) {
   if (!puedeRegistrarEventosCarga()) return;
-  if (!confirm("¿Quitar la marca de llegada de este camión?")) return;
+  if (!confirm("¿Quitar la marca de llegada de este camión?" + (loteLlegadaInfo(getAsigCache(spId)) ? "\n\nTambién se borra el lote que informaste al llegar." : ""))) return;
   try {
     var asig = getAsigCache(spId);
     validarListaEventos(asig);
@@ -6530,7 +6838,13 @@ function abrirModalConfirmarCarga(spId, soloLectura) {
   if (a.carga && a.carga.origenes && a.carga.origenes.length) {
     rows = a.carga.origenes.map(function(o) { return { campo: o.campo || "", lote: o.lote || "", kg: o.kg != null ? String(o.kg) : "" }; });
   } else {
-    rows = origenesPrevistosAsignacion(a).map(function(o) { return { campo: o.campo, lote: o.lote, kg: "" }; });
+    var lcCarga = loteLlegadaInfo(a);
+    if (lcCarga && lcCarga.estado === "otro" && lcCarga.campo) {
+      // Al llegar informó que carga en otro lote: se propone ése
+      rows = [{ campo: lcCarga.campo, lote: lcCarga.lote || "", kg: "" }];
+    } else {
+      rows = origenesPrevistosAsignacion(a).map(function(o) { return { campo: o.campo, lote: o.lote, kg: "" }; });
+    }
     if (!rows.length) rows = [{ campo: "", lote: "", kg: "" }];
   }
   _cargaModal = { spId: String(a.spId), asig: a, rows: rows, soloLectura: !!soloLectura };
@@ -6538,6 +6852,12 @@ function abrirModalConfirmarCarga(spId, soloLectura) {
   document.getElementById("modalCargaTitle").textContent = soloLectura ? "Carga confirmada" : (a.carga ? "Editar confirmación de carga" : "Confirmar carga");
   var sub = [a.fecha ? fmtDateExcel(a.fecha) : "", a.chofer, a.patente, a.transportista].filter(Boolean).join(" · ");
   var html = "<div class=\"carga-sub\">" + escHtml(sub || "Camión asignado") + "</div>";
+  var confCp = conflictoCp(a);
+  if (confCp) {
+    html += "<div class=\"aviso-cp aviso-cp-alerta\">📄 ⚠ " + escHtml(textoConflictoCp(a, confCp)) + "</div>";
+  } else {
+    html += avisoCpEmitidaHtml(a, null);
+  }
 
   // Previsto en el pedido
   var prev = origenesPrevistosAsignacion(a);
@@ -6677,7 +6997,9 @@ async function guardarConfirmacionCarga() {
     fresh.carga = ev;
     actualizarAsignacionEnCache(fresh);
     cerrarModalCarga();
-    showToast("Carga confirmada" + (v.kgTotal != null ? (" · " + fmtKg(v.kgTotal)) : ""), "success");
+    var confCarga = conflictoCp(fresh);
+    if (confCarga) showToast("Carga confirmada. ⚠ " + textoConflictoCp(fresh, confCarga) + " Avisale a Logística.", "error");
+    else showToast("Carga confirmada" + (v.kgTotal != null ? (" · " + fmtKg(v.kgTotal)) : ""), "success");
   } catch (e) {
     errEl.innerHTML = "No se pudo guardar: " + escHtml(e.message);
   }
@@ -6697,6 +7019,151 @@ async function quitarConfirmacionCarga() {
     showToast("Confirmación de carga quitada", "success");
   } catch (e) {
     document.getElementById("cargaErrores").innerHTML = "No se pudo quitar: " + escHtml(e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARTA DE PORTE (CP) EMITIDA — la marca Logística
+// - Automática: al exportar el Excel de Albor con filas pre-cargadas desde una asignación.
+// - Manual: botón «Marcar CP emitida» cuando la CP se hizo sin pasar por Exportar Albor.
+// Producción la ve en cada asignación: si el camión carga en otro lote, se corrige en Albor.
+// ═══════════════════════════════════════════════════════════════════════════
+var _cpModal = null;
+
+// Texto de lo que informó producción (llegada / carga) para mostrarle a Logística
+function resumenInformadoPorProduccionHtml(a) {
+  if (a.carga && a.carga.origenes && a.carga.origenes.length) {
+    return "✅ Producción confirmó la carga en <strong>" + escHtml(a.carga.origenes.map(function(o) { return fmtOrigenCorto(o, a); }).join(" + ")) + "</strong>" +
+           " (" + escHtml(a.carga.por || "-") + ", " + escHtml(fmtEventoHora(a.carga.fecha)) + ").";
+  }
+  var lc = loteLlegadaInfo(a);
+  if (lc && lc.estado === "asignado") return "🚛 Al llegar, el operador confirmó que carga en el lote asignado (<strong>" + escHtml(fmtOrigenCorto(lc, a)) + "</strong>).";
+  if (lc && lc.estado === "otro") return "⚠ Al llegar, el operador informó que carga en <strong>" + escHtml(fmtOrigenCorto(lc, a)) + "</strong>" +
+                                       (a.lote ? (" (no en el Lote " + escHtml(a.lote) + " asignado)") : "") + ".";
+  if (lc && lc.estado === "sin_definir") return "❓ El camión llegó pero el operador <strong>todavía no sabe en qué lote carga</strong>.";
+  if (a.llegada) return "🚛 El camión llegó (" + escHtml(fmtEventoHora(a.llegada.fecha)) + "); el operador no informó el lote.";
+  return "ℹ️ Producción todavía no informó la llegada ni la carga. Previsto: <strong>" + escHtml([a.campo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-") + "</strong>.";
+}
+
+function abrirModalCp(spId) {
+  if (!puedeGestionarCp()) { showToast("Sólo Logística puede marcar la CP", "error"); return; }
+  var a = getAsigCache(spId);
+  if (!a) { showToast("No se encontró la asignación. Actualizá la lista.", "error"); return; }
+  var ini = (a.cp && a.cp.campo) ? { campo: a.cp.campo, lote: a.cp.lote || "" } : origenSugeridoParaCp(a);
+  _cpModal = { spId: String(a.spId), asig: a, campo: ini.campo, lote: ini.lote, nro: (a.cp && a.cp.nro) || "" };
+  document.getElementById("modalCpTitle").textContent = a.cp ? "CP emitida" : "Marcar CP emitida";
+  document.getElementById("btnGuardarCp").textContent = a.cp ? "Guardar cambios" : "Marcar CP emitida";
+  document.getElementById("btnGuardarCp").disabled = false;
+  document.getElementById("btnQuitarCp").style.display = a.cp ? "" : "none";
+  renderModalCp();
+  document.getElementById("modalCpOverlay").classList.add("open");
+}
+
+function cerrarModalCp() {
+  document.getElementById("modalCpOverlay").classList.remove("open");
+  _cpModal = null;
+}
+
+function renderModalCp() {
+  var m = _cpModal;
+  if (!m) return;
+  var a = m.asig;
+  var sub = [a.fecha ? fmtDateExcel(a.fecha) : "", a.chofer, a.patente, a.transportista].filter(Boolean).join(" · ");
+  var html = "<div class=\"carga-sub\">" + escHtml(sub || "Camión asignado") + "</div>";
+  html += "<div class=\"aviso-info\">" + resumenInformadoPorProduccionHtml(a) + "</div>";
+  if (a.cp) {
+    html += "<div class=\"carga-meta\" style=\"margin:-4px 0 12px;color:#5b2a86;\">" +
+            (a.cp.via === "albor" ? "Marcada al exportar a Albor" : "Marcada a mano") + " por <strong>" + escHtml(a.cp.por || "-") + "</strong> el " + escHtml(fmtEventoHora(a.cp.fecha)) +
+            (a.cp.cultivoAlbor ? ("<br>Cultivo Albor: <code>" + escHtml(a.cp.cultivoAlbor) + "</code>") : "") +
+            (a.cp.archivo ? ("<br>Archivo: " + escHtml(a.cp.archivo)) : "") + "</div>";
+    var conf = conflictoCp(a);
+    if (conf) html += "<div class=\"aviso-cp aviso-cp-alerta\">⚠ " + escHtml(textoConflictoCp(a, conf)) + "</div>";
+  }
+  var campos = camposOpcionesCarga(a, m.campo);
+  var lotes = lotesOpcionesCarga(a, m.campo, m.lote);
+  html += "<div class=\"carga-label\">Origen declarado en la CP</div>";
+  html += "<div class=\"lote-sel-grid\">" +
+    "<div class=\"field\"><label for=\"cpCampo\">Campo</label><select id=\"cpCampo\" onchange=\"setCpOrigen('campo',this.value)\">" +
+      "<option value=\"\">-- Campo --</option>" +
+      campos.map(function(c) { return "<option value=\"" + escHtml(c) + "\"" + (c === m.campo ? " selected" : "") + ">" + escHtml(c) + "</option>"; }).join("") +
+    "</select></div>" +
+    "<div class=\"field\"><label for=\"cpLote\">Lote</label><select id=\"cpLote\" onchange=\"setCpOrigen('lote',this.value)\">" +
+      "<option value=\"\">— Sin lote / no informado —</option>" +
+      lotes.map(function(l) { return "<option value=\"" + escHtml(l) + "\"" + (l === m.lote ? " selected" : "") + ">" + escHtml(l) + "</option>"; }).join("") +
+    "</select></div>" +
+    "</div>";
+  html += "<div class=\"field\" style=\"margin-top:10px;\"><label for=\"cpNro\">N° de CP (opcional)</label>" +
+          "<input type=\"text\" id=\"cpNro\" maxlength=\"40\" placeholder=\"Ej: 00002-00012345\" value=\"" + escHtml(m.nro || "") + "\" oninput=\"setCpOrigen('nro',this.value)\" style=\"width:100%;padding:8px;font-size:14px;\"></div>";
+  html += "<div class=\"carga-nota\">Producción va a ver que la CP ya está emitida y con qué lote. Si después el camión carga en otro lote, la corrección se hace en Albor.</div>";
+  html += "<div id=\"cpErrores\" class=\"carga-errores\"></div>";
+  document.getElementById("modalCpContent").innerHTML = html;
+}
+
+function setCpOrigen(key, val) {
+  if (!_cpModal) return;
+  _cpModal[key] = val;
+  if (key === "campo") {
+    var lotes = lotesOpcionesCarga(_cpModal.asig, val, "");
+    _cpModal.lote = lotes.length === 1 ? lotes[0] : "";
+    renderModalCp();
+  } else if (key === "lote") {
+    renderModalCp();
+  }
+}
+
+async function guardarCpEmitida() {
+  var m = _cpModal;
+  if (!m) return;
+  if (!puedeGestionarCp()) { showToast("Sólo Logística puede marcar la CP", "error"); return; }
+  var errEl = document.getElementById("cpErrores");
+  var campo = String(m.campo || "").trim();
+  var lote = String(m.lote || "").trim();
+  if (!campo) { errEl.textContent = "Elegí el campo declarado en la CP."; return; }
+  var btn = document.getElementById("btnGuardarCp");
+  btn.disabled = true;
+  var txtOrig = btn.textContent;
+  btn.textContent = "Guardando...";
+  try {
+    validarListaEventos(m.asig);
+    var fresh = await leerAsignacionFresca(m.asig);
+    var ahora = new Date().toISOString();
+    var prev = fresh.cp;
+    var ev;
+    if (prev) {
+      ev = Object.assign({}, prev, { campo: campo, lote: lote, nro: String(m.nro || "").trim(), editado: { fecha: ahora, por: currentUser || "" } });
+      // El cultivo exportado a Albor deja de describir la CP si se cambió el origen
+      if (!mismoOrigen({ campo: campo, lote: lote }, prev)) delete ev.cultivoAlbor;
+    } else {
+      ev = { fecha: ahora, por: currentUser || "", via: "manual", campo: campo, lote: lote, nro: String(m.nro || "").trim() };
+    }
+    if (!ev.nro) delete ev.nro;
+    await guardarEventosAsignacion(fresh, { EventoCP: ev });
+    fresh.cp = ev;
+    actualizarAsignacionEnCache(fresh);
+    cerrarModalCp();
+    var conf = conflictoCp(fresh);
+    if (conf) showToast("CP guardada. ⚠ " + textoConflictoCp(fresh, conf), "error");
+    else showToast(prev ? "CP actualizada" : ("CP marcada como emitida: " + [fresh.chofer, fresh.patente].filter(Boolean).join(" · ")), "success");
+  } catch (e) {
+    errEl.textContent = "No se pudo guardar: " + e.message;
+  }
+  btn.disabled = false;
+  btn.textContent = txtOrig;
+}
+
+async function quitarCpEmitida() {
+  var m = _cpModal;
+  if (!m) return;
+  if (!confirm("¿Quitar la marca de CP emitida de este camión?\n\nProducción lo va a volver a ver como «CP sin emitir». Esto no anula nada en Albor.")) return;
+  try {
+    var fresh = await leerAsignacionFresca(m.asig);
+    await guardarEventosAsignacion(fresh, { EventoCP: null });
+    fresh.cp = null;
+    actualizarAsignacionEnCache(fresh);
+    cerrarModalCp();
+    showToast("Marca de CP quitada", "success");
+  } catch (e) {
+    document.getElementById("cpErrores").textContent = "No se pudo quitar: " + e.message;
   }
 }
 
@@ -7027,7 +7494,8 @@ async function exportarAsignacionesExcel(modo) {
     "Fecha", "Transportista", "CUIT Transportista", "Campo", "Zona",
     "Cultivo", "Lote", "También carga en", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado",
     "Horario", "Locación", "Tara", "Pedido por (Operador)", "Comentarios", "Asignado por",
-    "Llegada", "Carga confirmada", "Kg netos estimados campo", "Origen real (campo / lote / kg)", "Obs. carga"
+    "Llegada", "Lote informado al llegar", "Carga confirmada", "Kg netos estimados campo", "Origen real (campo / lote / kg)", "Obs. carga",
+    "CP emitida", "Origen declarado en la CP", "N° CP", "CP difiere del origen real"
   ];
   var rows = [cols];
   list.forEach(function(a) {
@@ -7051,12 +7519,21 @@ async function exportarAsignacionesExcel(modo) {
       a.comentarios || "",
       a.asignadoPor || "",
       a.llegada ? fmtEventoHora(a.llegada.fecha) : "",
+      (function(lc) {
+        if (!lc) return "";
+        if (lc.estado === "sin_definir") return "A definir";
+        return lc.campo + " / " + (lc.lote || "sin lote") + (lc.estado === "asignado" ? " (asignado)" : "");
+      })(loteLlegadaInfo(a)),
       a.carga ? (fmtEventoHora(a.carga.fecha) + (a.carga.por ? (" (" + a.carga.por + ")") : "")) : "",
       (a.carga && a.carga.kgTotal != null) ? a.carga.kgTotal : "",
       a.carga ? (a.carga.origenes || []).map(function(o) {
         return o.campo + " / " + (o.lote || "sin lote") + (o.kg != null ? (" / " + o.kg + " kg") : "");
       }).join(" + ") : "",
-      (a.carga && a.carga.obs) || ""
+      (a.carga && a.carga.obs) || "",
+      a.cp ? (fmtEventoHora(a.cp.fecha) + (a.cp.por ? (" (" + a.cp.por + ")") : "") + (a.cp.via === "albor" ? " · Albor" : " · manual")) : "",
+      (a.cp && a.cp.campo) ? (a.cp.campo + " / " + (a.cp.lote || "sin lote")) : ((a.cp && a.cp.cultivoAlbor) || ""),
+      (a.cp && a.cp.nro) || "",
+      conflictoCp(a) ? textoConflictoCp(a, conflictoCp(a)) : ""
     ]);
   });
   var suffix = modo === "operador" ? "mis_pedidos" : "logistica";
@@ -8991,6 +9468,9 @@ var ALBOR_STATE = {
   lote: [],
   selectedIds: {},
   editingId: null,
+  // Asignación desde la que se pre-cargó el formulario: { spId, campo, lote, desc }. Se guarda en la fila
+  // (asigSpId / asigOrigen / asigDesc) y al exportar el Excel marca la CP de esa asignación como emitida.
+  preloadAsig: null,
   netoManualOverride: false,
   fechaCompManualOverride: false,
   announcer: null,
@@ -10256,6 +10736,7 @@ function alborWriteFormValues(row) {
 function alborClearForm(keepFixed) {
   var current = keepFixed ? alborReadFormValues() : null;
   ALBOR_STATE.editingId = null;
+  ALBOR_STATE.preloadAsig = null;
   ALBOR_STATE.netoManualOverride = false;
   if (!keepFixed) ALBOR_STATE.fechaCompManualOverride = false;
   var banner = document.getElementById("alborEditBanner");
@@ -10430,6 +10911,11 @@ function renderAlborLote() {
     var obsTag = r.obsRemitente
       ? "<br><span class=\"mono-tag\" title=\"" + escHtml(r.obsRemitente) + "\">Obs: " + escHtml(alborShortLabel(r.obsRemitente)) + "</span>"
       : "";
+    var asigLink = r.asigSpId ? getAsigCache(r.asigSpId) : null;
+    var asigTag = r.asigSpId
+      ? "<br><span class=\"mono-tag\" title=\"Pre-cargada desde la asignación " + escHtml(r.asigDesc || r.asigSpId) + ". Al exportar, su CP queda marcada como emitida.\">🔗 Asignación" +
+        ((asigLink && asigLink.cp) ? " · CP ya emitida" : "") + "</span>"
+      : "";
     html += "<tr data-row-id=\"" + escHtml(r.id) + "\">" +
       "<td><input type=\"checkbox\" class=\"albor-row-chk\" data-id=\"" + escHtml(r.id) + "\" aria-label=\"Seleccionar fila " + (idx + 1) + "\"" + chk + "></td>" +
       "<td><span class=\"albor-badge-mode " + (isCosi ? "cosi" : "cosvei") + "\">" + (isCosi ? "COSI" : "COS_VEI") + "</span></td>" +
@@ -10437,7 +10923,7 @@ function renderAlborLote() {
       "<td><strong>" + escHtml(r.especie || "-") + "</strong><br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.cultivo)) + "</span></td>" +
       "<td>" + escHtml(opDesc) + ( !isCosi && r.turno ? "<br><span class=\"mono-tag\">Turno: " + escHtml(r.turno) + "</span>" : "" ) + "</td>" +
       "<td style=\"white-space:nowrap;\">B: " + escHtml(r.pesoBruto || "-") + "<br>T: " + escHtml(r.pesoTara || "-") + "<br><strong>N: " + escHtml(r.pesoNeto || "-") + "</strong></td>" +
-      "<td>" + escHtml(alborShortLabel(r.chofer)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.transportista)) + "</span></td>" +
+      "<td>" + escHtml(alborShortLabel(r.chofer)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.transportista)) + "</span>" + asigTag + "</td>" +
       "<td>" + escHtml(alborShortLabel(r.destino)) + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(alborShortLabel(r.localidad)) + "</span>" + obsTag + "</td>" +
       "<td>" + estadoPill + "</td>" +
       "<td><div class=\"action-group\" style=\"justify-content:flex-start;\">" +
@@ -10464,6 +10950,10 @@ function editarAlborRow(id) {
   if (!found) return;
   ALBOR_STATE.editingId = id;
   alborWriteFormValues(found);
+  ALBOR_STATE.preloadAsig = found.asigSpId
+    ? { spId: String(found.asigSpId), campo: (found.asigOrigen || {}).campo || "", lote: (found.asigOrigen || {}).lote || "", desc: found.asigDesc || "" }
+    : null;
+  alborMostrarInfoCarga(found.asigSpId ? getAsigCache(found.asigSpId) : null);
   var banner = document.getElementById("alborEditBanner");
   var bannerTxt = document.getElementById("alborEditBannerText");
   if (banner) banner.classList.add("open");
@@ -10482,6 +10972,10 @@ function duplicarAlborRow(id) {
   var copy = Object.assign({}, ALBOR_STATE.lote[idx], {
     id: "alb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)
   });
+  // La copia es otra CP (otro camión): no hereda el vínculo con la asignación
+  delete copy.asigSpId;
+  delete copy.asigOrigen;
+  delete copy.asigDesc;
   ALBOR_STATE.lote.splice(idx + 1, 0, copy);
   ALBOR_STATE.selectedIds[copy.id] = true;
   saveAlborLote();
@@ -10810,10 +11304,24 @@ function alborMostrarInfoCarga(asig) {
   var htmlOrden = ordenAlb
     ? ("📋 Orden <strong>" + escHtml(ordenAlb.numero) + "</strong> · " + escHtml(estadoOrdenInfo(ordenAlb).texto) + "<br>")
     : "📋 Sin orden de carga vigente para este camión.<br>";
+  var htmlCp = asig.cp
+    ? ("📄 <strong>Esta asignación ya tiene la CP marcada como emitida</strong> (" + escHtml(asig.cp.por || "-") + ", " + escHtml(fmtEventoHora(asig.cp.fecha)) +
+       (asig.cp.campo ? (", " + escHtml(fmtOrigenCorto(asig.cp, asig))) : "") + "). Revisá no duplicarla en Albor.<br>")
+    : "📄 Al exportar el Excel, la CP de este camión queda marcada como <strong>emitida</strong> en la asignación (la ven Producción y Logística).<br>";
+  htmlOrden = htmlCp + htmlOrden;
   if (!c) {
+    var lcAlb = loteLlegadaInfo(asig);
     html = "ℹ️ Producción todavía <strong>no confirmó la carga</strong> de este camión" +
-           (asig.llegada ? (" (llegada registrada " + escHtml(fmtEventoHora(asig.llegada.fecha)) + ")") : "") +
-           ". Podés completar y emitir la carta de porte igual.";
+           (asig.llegada ? (" (llegada registrada " + escHtml(fmtEventoHora(asig.llegada.fecha)) + ")") : "") + ".";
+    if (lcAlb && lcAlb.estado === "otro") {
+      html += "<br>⚠ Al llegar, el operador informó que carga en <strong>" + escHtml(fmtOrigenCorto(lcAlb, asig)) + "</strong>" +
+              (asig.lote ? (" (no en el Lote " + escHtml(asig.lote) + " asignado)") : "") + ": se usó ese lote para buscar el código de cultivo.";
+    } else if (lcAlb && lcAlb.estado === "asignado") {
+      html += "<br>✓ Al llegar, el operador confirmó que carga en el lote asignado (<strong>" + escHtml(fmtOrigenCorto(lcAlb, asig)) + "</strong>).";
+    } else if (lcAlb && lcAlb.estado === "sin_definir") {
+      html += "<br>❓ <strong>El operador todavía no sabe en qué lote carga.</strong> Si emitís la CP ahora y después carga en otro lote, habrá que corregirla en Albor.";
+    }
+    html += " Podés completar y emitir la carta de porte igual.";
   } else {
     html = "✅ Carga confirmada por <strong>" + escHtml(c.por || "-") + "</strong> el " + escHtml(fmtEventoHora(c.fecha)) + " — ";
     if (c.kgTotal != null) {
@@ -10904,7 +11412,7 @@ function renderAlborAsigModalList() {
     html += "<tr>" +
       "<td>" + escHtml(fmtDateExcel(a.fecha) || "-") + "<br><span style=\"color:var(--gray);font-size:11px;\">" + escHtml(a.horario || "") + "</span></td>" +
       "<td><strong>" + escHtml(a.campo || "-") + "</strong>" + (a.lote ? "<br><span class=\"mono-tag\">" + escHtml(a.lote) + "</span>" : "") +
-        "<div style=\"margin-top:4px;\">" + buildEventosAsignacionHtml(a, false) + "</div></td>" +
+        "<div style=\"margin-top:4px;\">" + buildEventosAsignacionHtml(a, false, { sinAcciones: true }) + "</div></td>" +
       "<td>" + escHtml(a.cultivo || "-") + "</td>" +
       "<td>" + escHtml(a.transportista || "-") + "</td>" +
       "<td>" + escHtml(a.chofer || "-") + (a.cuitChofer ? "<br><span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "") + "</td>" +
@@ -10991,11 +11499,14 @@ function precargarDesdeAsignacion(spId) {
   if (mEspecie) loaded.push("Especie");
   else if (asig.cultivo) missing.push("Especie");
 
-  // Si producción confirmó la carga desde un único origen, ese es el origen real para la CPE
-  var origenCpe = { campo: asig.campo, lote: asig.lote };
-  if (asig.carga && asig.carga.origenes && asig.carga.origenes.length === 1 && asig.carga.origenes[0].campo) {
-    origenCpe = { campo: asig.carga.origenes[0].campo, lote: asig.carga.origenes[0].lote };
-  }
+  // Origen para la CPE: carga confirmada de un único origen > lote informado al llegar > asignación
+  var origenCpe = origenSugeridoParaCp(asig);
+  ALBOR_STATE.preloadAsig = {
+    spId: String(asig.spId),
+    campo: origenCpe.campo || "",
+    lote: origenCpe.lote || "",
+    desc: [asig.fecha ? fmtDateExcel(asig.fecha) : "", asig.chofer, asig.patente].filter(Boolean).join(" · ")
+  };
   alborMostrarInfoCarga(asig);
   var cultRes = alborFindCultivoMatch(origenCpe.campo, origenCpe.lote, asig.cultivo);
   setAlborComboValue("cultivo", cultRes.match || "");
@@ -11156,6 +11667,21 @@ function exportarCosechasAlborExcel() {
     if (!ok) return;
   }
 
+  // Aviso si alguna asignación vinculada ya figura con la CP emitida (evitar duplicarla en Albor)
+  var yaEmitidas = rowsToExport.filter(function(r) {
+    var a = r.asigSpId ? getAsigCache(r.asigSpId) : null;
+    return Boolean(a && a.cp);
+  });
+  if (yaEmitidas.length > 0) {
+    var okDup = window.confirm(
+      yaEmitidas.length + " de las filas seleccionadas corresponde" + (yaEmitidas.length > 1 ? "n" : "") + " a camiones que ya tienen la CP marcada como emitida:\n" +
+      yaEmitidas.slice(0, 6).map(function(r) { return "• " + (r.asigDesc || r.chofer || r.id); }).join("\n") +
+      (yaEmitidas.length > 6 ? "\n…" : "") +
+      "\n\n¿Exportar el Excel igualmente?"
+    );
+    if (!okDup) return;
+  }
+
   var aoa = buildAlborWorkbookData(rowsToExport, ALBOR_STATE.refs);
   var ws = XLSX.utils.aoa_to_sheet(aoa);
   // Preservar formato texto '@' en fechas (DD-MM-YYYY), hora, distancia y códigos con ceros a la izquierda (ej. '0528', '00002', '03721')
@@ -11181,6 +11707,88 @@ function exportarCosechasAlborExcel() {
     String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0") + ".xlsx";
   XLSX.writeFile(wb, fname);
   showToast("Excel exportado para Albor (" + rowsToExport.length + " filas + Referencias)", "success");
+  marcarCpEmitidasPorExportAlbor(rowsToExport, fname);
+}
+
+// ¿Con qué campo/lote quedó declarada la CP de esta fila? Busca, entre los orígenes posibles de la asignación,
+// el que da exactamente el Código cultivo de la fila (por si se cambió a mano después de pre-cargar). null si no se sabe.
+function alborOrigenDeclaradoEnFila(row, asig) {
+  if (!row || !row.cultivo || !asig) return null;
+  var cands = [];
+  var vistos = {};
+  function add(campo, lote) {
+    if (!campo) return;
+    var k = normStr(campo) + "|" + normStr(lote);
+    if (vistos[k]) return;
+    vistos[k] = true;
+    cands.push({ campo: campo, lote: lote || "" });
+  }
+  if (row.asigOrigen) add(row.asigOrigen.campo, row.asigOrigen.lote);
+  var real = origenRealConocido(asig);
+  if (real) real.origenes.forEach(function(o) { add(o.campo, o.lote); });
+  origenesPrevistosAsignacion(asig).forEach(function(o) { add(o.campo, o.lote); });
+  uniqNonEmpty(cands.map(function(c) { return c.campo; })).forEach(function(campo) {
+    lotesOpcionesCarga(asig, campo, "").forEach(function(l) { add(campo, l); });
+  });
+  for (var i = 0; i < cands.length; i++) {
+    var m = alborFindCultivoMatch(cands[i].campo, cands[i].lote, asig.cultivo, row.campana);
+    if (m.match && m.match === row.cultivo) return cands[i];
+  }
+  return null;
+}
+
+// Después de exportar: marca «CP emitida» en cada asignación vinculada a las filas exportadas
+async function marcarCpEmitidasPorExportAlbor(rows, archivo) {
+  var vinculadas = (rows || []).filter(function(r) { return r && r.asigSpId; });
+  if (!vinculadas.length) return;
+  if (!puedeGestionarCp()) return;
+  try {
+    if (!ASIGNACIONES_CACHE.length) await cargarAsignacionesUI(false);
+  } catch (eLoad) {}
+  var ok = 0;
+  var errores = [];
+  var hechas = {};
+  for (var i = 0; i < vinculadas.length; i++) {
+    var r = vinculadas[i];
+    var desc = r.asigDesc || r.chofer || ("fila " + (i + 1));
+    if (hechas[r.asigSpId]) continue;
+    hechas[r.asigSpId] = true;
+    var asig = getAsigCache(r.asigSpId);
+    if (!asig) { errores.push(desc + ": la asignación ya no existe"); continue; }
+    try {
+      validarListaEventos(asig);
+      var fresh = await leerAsignacionFresca(asig);
+      var origen = alborOrigenDeclaradoEnFila(r, fresh);
+      var prev = fresh.cp;
+      var ev = {
+        fecha: new Date().toISOString(),
+        por: currentUser || "",
+        via: "albor",
+        campo: origen ? origen.campo : "",
+        lote: origen ? origen.lote : "",
+        cultivoAlbor: r.cultivo || "",
+        archivo: archivo || ""
+      };
+      if (prev) {
+        ev.primeraEmision = prev.primeraEmision || prev.fecha;
+        if (prev.nro) ev.nro = prev.nro;
+      }
+      await guardarEventosAsignacion(fresh, { EventoCP: ev });
+      fresh.cp = ev;
+      actualizarAsignacionEnCache(fresh, true);
+      ok++;
+    } catch (e) {
+      errores.push(desc + ": " + e.message);
+    }
+  }
+  renderOperadorAsignaciones();
+  renderLogisticaAsignaciones();
+  renderAlborLote();
+  if (errores.length) {
+    showToast("Excel exportado, pero no se pudo marcar la CP como emitida en " + errores.length + " camión(es): " + errores.join(" | "), "error");
+  } else if (ok) {
+    showToast("Excel exportado · CP marcada como emitida en " + ok + " asignación(es)", "success");
+  }
 }
 
 /* ── Inicialización y eventos del módulo Albor ── */
@@ -11286,6 +11894,12 @@ function alborBindUiEventsOnce() {
     }
 
     var values = alborReadFormValues();
+    var pa = ALBOR_STATE.preloadAsig;
+    if (pa && pa.spId) {
+      values.asigSpId = pa.spId;
+      values.asigOrigen = { campo: pa.campo || "", lote: pa.lote || "" };
+      values.asigDesc = pa.desc || "";
+    }
     if (ALBOR_STATE.editingId) {
       for (var i = 0; i < ALBOR_STATE.lote.length; i++) {
         if (ALBOR_STATE.lote[i].id === ALBOR_STATE.editingId) {
