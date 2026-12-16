@@ -1432,6 +1432,12 @@ dialog.ocv-dialog::backdrop {
                   <input type="text" id="albor_pesoNeto" name="pesoNeto" inputmode="numeric" pattern="\d+" required autocomplete="off" aria-describedby="hint_albor_neto" placeholder="Ej: 30000" data-error="err_albor_pesoNeto">
                   <div id="err_albor_pesoNeto" class="albor-error-msg"><span role="img" aria-label="Error">❌</span> Ingresá el peso neto en kg (debe ser mayor a 0).</div>
                 </div>
+
+                <div class="albor-field">
+                  <span class="albor-field-legend">Peso Estimado <span class="albor-req" aria-hidden="true">*</span></span>
+                  <span id="hint_albor_pesoEstimado" class="albor-hint">Se exporta en la columna "Peso Estimado": Sí = 1, No = 0.</span>
+                  <div class="albor-radio-group" id="albor_pesoEstimadoGroup" aria-describedby="hint_albor_pesoEstimado"></div>
+                </div>
               </div>
             </fieldset>
 
@@ -8929,6 +8935,7 @@ var ALBOR_REF_COLUMNS_SPEC = [
 // Valores por defecto (editables a mano en el formulario)
 var ALBOR_DEFAULT_PAGADOR_FLETE = "30-71093934-5";
 var ALBOR_DEFAULT_COEFICIENTE = "1";
+var ALBOR_DEFAULT_PESO_ESTIMADO = "Sí";
 
 var ALBOR_FIELDS = [
   { key: "modalidad", colIndex: 0, header: "Código tipo de comprobante", modes: ["both"], required: true, type: "modalidad", extractCode: true, keepOnRepeat: true },
@@ -8939,6 +8946,7 @@ var ALBOR_FIELDS = [
   { key: "depositoDestino", colIndex: 14, header: "Código depósito destino", modes: ["COSI"], required: true, refList: "deposito", type: "combo", elId: "albor_depositoDestino", extractCode: true, excelType: "text", keepOnRepeat: true },
   { key: "contrato", colIndex: 15, header: "Número comprobante contrato", modes: ["COS_VEI"], required: true, refList: "contrato", type: "combo", elId: "albor_contrato", extractCode: true, excelType: "int_no_pad", keepOnRepeat: true },
   { key: "pagadorFlete", colIndex: 17, header: "CUIT Pagador Flete", modes: ["both"], required: true, type: "text", elId: "albor_pagadorFlete", extractCode: false, excelType: "text", keepOnRepeat: true },
+  { key: "pesoEstimado", colIndex: 18, header: "Peso Estimado", modes: ["both"], required: true, refList: "si_no", type: "radio", groupName: "alborPesoEstimado", extractCode: false, excelType: "bool01", keepOnRepeat: true },
   { key: "pesoBruto", colIndex: 19, header: "Peso Origen Bruto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoBruto", excelType: "int", keepOnRepeat: false },
   { key: "pesoTara", colIndex: 20, header: "Peso Origen Tara", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoTara", excelType: "int", keepOnRepeat: false },
   { key: "pesoNeto", colIndex: 21, header: "Peso Origen Neto", modes: ["both"], required: true, type: "textnum", elId: "albor_pesoNeto", excelType: "int", keepOnRepeat: false },
@@ -10100,7 +10108,26 @@ function alborPopulateStaticControls(preserveValues) {
   var siNo = lists.si_no && lists.si_no.length ? lists.si_no : ["Sí", "No"];
   alborFillRadioGroup("albor_noFumigadaGroup", "alborNoFumigada", siNo, siNo[0]);
   alborFillRadioGroup("albor_comoProductorGroup", "alborComoProductor", siNo, siNo[0]);
+  alborFillRadioGroup("albor_pesoEstimadoGroup", "alborPesoEstimado", siNo, alborSiNoValue(ALBOR_DEFAULT_PESO_ESTIMADO));
   if (prevVals) alborWriteFormValues(prevVals);
+}
+
+// Normaliza "Si"/"Sí"/"SI" para comparar sin tildes ni mayúsculas
+function alborIsSi(val) {
+  var s = String(val == null ? "" : val).trim().toLowerCase();
+  if (s.normalize) s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return s === "si";
+}
+
+// Devuelve el valor exacto de la lista Sí/No de Referencias que corresponde a "Sí" o "No"
+function alborSiNoValue(val) {
+  var lists = (ALBOR_STATE.refs && ALBOR_STATE.refs.lists) || {};
+  var siNo = lists.si_no && lists.si_no.length ? lists.si_no : ["Sí", "No"];
+  var wantSi = alborIsSi(val);
+  for (var i = 0; i < siNo.length; i++) {
+    if (alborIsSi(siNo[i]) === wantSi) return siNo[i];
+  }
+  return wantSi ? "Sí" : "No";
 }
 
 function alborTodayIso() {
@@ -10134,6 +10161,8 @@ function alborApplyDefaults(keepModalidad) {
   if (rFum) rFum.checked = true;
   var rProd = document.querySelector("#alborForm input[name='alborComoProductor'][value='" + siVal + "']");
   if (rProd) rProd.checked = true;
+  var rPesoEst = document.querySelector("#alborForm input[name='alborPesoEstimado'][value='" + alborSiNoValue(ALBOR_DEFAULT_PESO_ESTIMADO) + "']");
+  if (rPesoEst) rPesoEst.checked = true;
 
   var pagEl = document.getElementById("albor_pagadorFlete");
   if (pagEl) pagEl.value = ALBOR_DEFAULT_PAGADOR_FLETE;
@@ -10323,6 +10352,7 @@ function loadAlborLote() {
     // Filas guardadas antes de existir Pagador Flete / Coeficiente: completar con los valores por defecto
     if (r.pagadorFlete == null) r.pagadorFlete = ALBOR_DEFAULT_PAGADOR_FLETE;
     if (r.coeficiente == null) r.coeficiente = ALBOR_DEFAULT_COEFICIENTE;
+    if (r.pesoEstimado == null) r.pesoEstimado = alborSiNoValue(ALBOR_DEFAULT_PESO_ESTIMADO);
     if (r.id) ALBOR_STATE.selectedIds[r.id] = true;
   });
 }
@@ -11052,7 +11082,10 @@ function buildAlborWorkbookData(rows, refs) {
         val = rawVal;
       }
 
-      if (f.excelType === "int" && /^\d+$/.test(val)) {
+      if (f.excelType === "bool01") {
+        // Albor espera 1 = Sí, 0 = No
+        val = alborIsSi(rawVal) ? 1 : 0;
+      } else if (f.excelType === "int" && /^\d+$/.test(val)) {
         val = parseInt(val, 10);
       } else if (f.excelType === "int_no_pad" && /^[1-9]\d*$/.test(val)) {
         val = parseInt(val, 10);
