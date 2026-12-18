@@ -1,6 +1,6 @@
 {
   "_descripcion": "Stock oficial vivo de MDA SIGIRAO para ADBLICK GRANOS S.A. (30710939345)",
-  "fecha_actualizacion": "2026-12-14 16:31:54",
+  "fecha_actualizacion": "2026-12-18 09:53:48",
   "total_ids_con_stock": 269,
   "stock_por_id": {
     "6401": {
@@ -64,13 +64,6 @@
       "nombre": "CONVEY",
       "senasa": "35058",
       "sustancia": "TOPRAMEZONE",
-      "ct": "III"
-    },
-    "6060": {
-      "cantidad": 634.88,
-      "nombre": "AFFINITY",
-      "senasa": "34130",
-      "sustancia": "CARFENTRAZONE ETHYL",
       "ct": "III"
     },
     "5298": {
@@ -374,6 +367,13 @@
       "sustancia": "DIFLUFENICAN",
       "ct": "IV"
     },
+    "6060": {
+      "cantidad": 614.47,
+      "nombre": "AFFINITY",
+      "senasa": "34130",
+      "sustancia": "CARFENTRAZONE ETHYL",
+      "ct": "III"
+    },
     "7231": {
       "cantidad": 101.0,
       "nombre": "STAGGER",
@@ -465,13 +465,6 @@
       "sustancia": "HALOXIFOP-P METIL",
       "ct": "II"
     },
-    "15509": {
-      "cantidad": 2205.0,
-      "nombre": "PIXXARO",
-      "senasa": "40386",
-      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL",
-      "ct": "III"
-    },
     "10398": {
       "cantidad": 10.0,
       "nombre": "BIFENTRIN 25 SIGMA",
@@ -543,7 +536,7 @@
       "ct": "III"
     },
     "5727": {
-      "cantidad": 1005.11,
+      "cantidad": 1002.97,
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "senasa": "33310",
       "sustancia": "LAMBDACIALOTRINA",
@@ -801,6 +794,13 @@
       "sustancia": "FERTILIZANTE - SIMPLE - FOLIAR",
       "ct": "FT"
     },
+    "15509": {
+      "cantidad": 2123.33,
+      "nombre": "PIXXARO",
+      "senasa": "40386",
+      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL",
+      "ct": "III"
+    },
     "8433": {
       "cantidad": 70.0,
       "nombre": "MOAV 50 SC",
@@ -1025,13 +1025,6 @@
       "sustancia": "ACEITE VEGETAL DE SOJA",
       "ct": "IV"
     },
-    "13684": {
-      "cantidad": 279.37,
-      "nombre": "TOP ZINC MAX",
-      "senasa": "17879",
-      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
-      "ct": "FT"
-    },
     "10254": {
       "cantidad": 60.0,
       "nombre": "ESUS",
@@ -1123,13 +1116,6 @@
       "sustancia": "SAFLUFENACIL + TRIFLUDIMOXAZIN",
       "ct": "III"
     },
-    "13720": {
-      "cantidad": 326.03,
-      "nombre": "FULLTEC",
-      "senasa": "17920",
-      "sustancia": "COMPLEJO - BINARIO - FOLIAR",
-      "ct": "FT"
-    },
     "5315": {
       "cantidad": 6240.0,
       "nombre": "MATAYUYOS SELECTIVO MCPA",
@@ -1207,13 +1193,6 @@
       "sustancia": "CLETODIM",
       "ct": "III"
     },
-    "16882": {
-      "cantidad": 523.08,
-      "nombre": "SULFENTRAZONE 50 SIGMA",
-      "senasa": "40316",
-      "sustancia": "SULFENTRAZONE",
-      "ct": "III"
-    },
     "16641": {
       "cantidad": 85.0,
       "nombre": "DIFLU 50 CONTROLER II",
@@ -1248,6 +1227,13 @@
       "senasa": "40658",
       "sustancia": "PIROXASULFONE",
       "ct": "IV"
+    },
+    "13684": {
+      "cantidad": 195.48,
+      "nombre": "TOP ZINC MAX",
+      "senasa": "17879",
+      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
+      "ct": "FT"
     },
     "9397": {
       "cantidad": 100.0,
@@ -1508,13 +1494,6 @@
       "sustancia": "PARAQUAT DICLORURO",
       "ct": "III"
     },
-    "5353": {
-      "cantidad": 49277.75,
-      "nombre": "SELECT",
-      "senasa": "30461",
-      "sustancia": "CLETODIM",
-      "ct": "III"
-    },
     "13703": {
       "cantidad": 88.06,
       "nombre": "FULLTEC MAX",
@@ -1548,6 +1527,13 @@
       "nombre": "TTM",
       "senasa": "38200",
       "sustancia": "ACEITE DE SOJA",
+      "ct": "III"
+    },
+    "5353": {
+      "cantidad": 48947.22,
+      "nombre": "SELECT",
+      "senasa": "30461",
+      "sustancia": "CLETODIM",
       "ct": "III"
     },
     "16048": {
@@ -1612,6 +1598,13 @@
       "senasa": "16167",
       "sustancia": "COMPLEJO - BINARIO",
       "ct": "FT"
+    },
+    "16882": {
+      "cantidad": 440.96,
+      "nombre": "SULFENTRAZONE 50 SIGMA",
+      "senasa": "40316",
+      "sustancia": "SULFENTRAZONE",
+      "ct": "III"
     },
     "11022": {
       "cantidad": 480.0,
@@ -1691,17 +1684,10 @@
       "ct": "IV"
     },
     "16599": {
-      "cantidad": 812.18,
+      "cantidad": 764.48,
       "nombre": "VOLIAM 20",
       "senasa": "42452",
       "sustancia": "CLORANTRANILIPROLE",
-      "ct": "IV"
-    },
-    "7417": {
-      "cantidad": 246461.15,
-      "nombre": "POWER PLUS II",
-      "senasa": "36639",
-      "sustancia": "GLIFOSATO",
       "ct": "IV"
     },
     "6387": {
@@ -1739,6 +1725,13 @@
       "sustancia": "TIAMETOXAM + LAMBDACIALOTRINA",
       "ct": "II"
     },
+    "7417": {
+      "cantidad": 245644.47,
+      "nombre": "POWER PLUS II",
+      "senasa": "36639",
+      "sustancia": "GLIFOSATO",
+      "ct": "IV"
+    },
     "8975": {
       "cantidad": 1065.0,
       "nombre": "ATRANEX 90",
@@ -1766,13 +1759,6 @@
       "senasa": "18180",
       "sustancia": "FERTILIZANTE - COMPUESTO - FOLIAR - NITROGENADO POTASICO",
       "ct": "FT"
-    },
-    "9394": {
-      "cantidad": 329.93,
-      "nombre": "GLIFOSATO FULL II SIGMA",
-      "senasa": "39023",
-      "sustancia": "GLIFOSATO",
-      "ct": "IV"
     },
     "10619": {
       "cantidad": 5200.0,
@@ -1810,7 +1796,7 @@
       "ct": "IV"
     },
     "10631": {
-      "cantidad": 4530.44,
+      "cantidad": 4040.43,
       "nombre": "2,4 D LV 89 SIGMA",
       "senasa": "40141",
       "sustancia": "2,4-D",
@@ -1844,13 +1830,6 @@
       "sustancia": "S-METOLACLORO",
       "ct": "III"
     },
-    "5842": {
-      "cantidad": 17.31,
-      "nombre": "PIVOT",
-      "senasa": "33606",
-      "sustancia": "IMAZETAPIR",
-      "ct": "IV"
-    },
     "6775": {
       "cantidad": 31.83,
       "nombre": "ADAMA ESSENTIALS IMATRON",
@@ -1865,13 +1844,6 @@
       "sustancia": "SULFENTRAZONE",
       "ct": "III"
     },
-    "9090": {
-      "cantidad": 75.24,
-      "nombre": "CLETODIM SIGMA",
-      "senasa": "38707",
-      "sustancia": "CLETODIM",
-      "ct": "III"
-    },
     "8655": {
       "cantidad": 82.62,
       "nombre": "LUXOR",
@@ -1884,6 +1856,34 @@
       "nombre": "CLEARSOL DF",
       "senasa": "34908",
       "sustancia": "IMAZAPIR + IMAZAMOX",
+      "ct": "IV"
+    },
+    "13720": {
+      "cantidad": 283.1,
+      "nombre": "FULLTEC",
+      "senasa": "17920",
+      "sustancia": "COMPLEJO - BINARIO - FOLIAR",
+      "ct": "FT"
+    },
+    "9090": {
+      "cantidad": 16.74,
+      "nombre": "CLETODIM SIGMA",
+      "senasa": "38707",
+      "sustancia": "CLETODIM",
+      "ct": "III"
+    },
+    "9394": {
+      "cantidad": 1414.29,
+      "nombre": "GLIFOSATO FULL II SIGMA",
+      "senasa": "39023",
+      "sustancia": "GLIFOSATO",
+      "ct": "IV"
+    },
+    "5842": {
+      "cantidad": 727.87,
+      "nombre": "PIVOT",
+      "senasa": "33606",
+      "sustancia": "IMAZETAPIR",
       "ct": "IV"
     }
   },
@@ -1949,13 +1949,6 @@
       "id_mda": "6516",
       "nombre": "CONVEY",
       "sustancia": "TOPRAMEZONE",
-      "ct": "III"
-    },
-    "34130": {
-      "cantidad": 634.88,
-      "id_mda": "6060",
-      "nombre": "AFFINITY",
-      "sustancia": "CARFENTRAZONE ETHYL",
       "ct": "III"
     },
     "30009": {
@@ -2259,6 +2252,13 @@
       "sustancia": "DIFLUFENICAN",
       "ct": "IV"
     },
+    "34130": {
+      "cantidad": 614.47,
+      "id_mda": "6060",
+      "nombre": "AFFINITY",
+      "sustancia": "CARFENTRAZONE ETHYL",
+      "ct": "III"
+    },
     "36351": {
       "cantidad": 101.0,
       "id_mda": "7231",
@@ -2350,13 +2350,6 @@
       "sustancia": "HALOXIFOP-P METIL",
       "ct": "II"
     },
-    "40386": {
-      "cantidad": 2205.0,
-      "id_mda": "15509",
-      "nombre": "PIXXARO",
-      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL",
-      "ct": "III"
-    },
     "40035": {
       "cantidad": 10.0,
       "id_mda": "10398",
@@ -2428,7 +2421,7 @@
       "ct": "III"
     },
     "33310": {
-      "cantidad": 1005.11,
+      "cantidad": 1002.97,
       "id_mda": "5727",
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "sustancia": "LAMBDACIALOTRINA",
@@ -2686,6 +2679,13 @@
       "sustancia": "FERTILIZANTE - SIMPLE - FOLIAR",
       "ct": "FT"
     },
+    "40386": {
+      "cantidad": 2123.33,
+      "id_mda": "15509",
+      "nombre": "PIXXARO",
+      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL",
+      "ct": "III"
+    },
     "37976": {
       "cantidad": 70.0,
       "id_mda": "8433",
@@ -2910,13 +2910,6 @@
       "sustancia": "ACEITE VEGETAL DE SOJA",
       "ct": "IV"
     },
-    "17879": {
-      "cantidad": 279.37,
-      "id_mda": "13684",
-      "nombre": "TOP ZINC MAX",
-      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
-      "ct": "FT"
-    },
     "39891": {
       "cantidad": 60.0,
       "id_mda": "10254",
@@ -3008,13 +3001,6 @@
       "sustancia": "SAFLUFENACIL + TRIFLUDIMOXAZIN",
       "ct": "III"
     },
-    "17920": {
-      "cantidad": 326.03,
-      "id_mda": "13720",
-      "nombre": "FULLTEC",
-      "sustancia": "COMPLEJO - BINARIO - FOLIAR",
-      "ct": "FT"
-    },
     "30100": {
       "cantidad": 6240.0,
       "id_mda": "5315",
@@ -3092,13 +3078,6 @@
       "sustancia": "CLETODIM",
       "ct": "III"
     },
-    "40316": {
-      "cantidad": 523.08,
-      "id_mda": "16882",
-      "nombre": "SULFENTRAZONE 50 SIGMA",
-      "sustancia": "SULFENTRAZONE",
-      "ct": "III"
-    },
     "42475": {
       "cantidad": 85.0,
       "id_mda": "16641",
@@ -3133,6 +3112,13 @@
       "nombre": "YAMATO TOP",
       "sustancia": "PIROXASULFONE",
       "ct": "IV"
+    },
+    "17879": {
+      "cantidad": 195.48,
+      "id_mda": "13684",
+      "nombre": "TOP ZINC MAX",
+      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
+      "ct": "FT"
     },
     "39026": {
       "cantidad": 100.0,
@@ -3393,13 +3379,6 @@
       "sustancia": "PARAQUAT DICLORURO",
       "ct": "III"
     },
-    "30461": {
-      "cantidad": 49277.75,
-      "id_mda": "5353",
-      "nombre": "SELECT",
-      "sustancia": "CLETODIM",
-      "ct": "III"
-    },
     "17902": {
       "cantidad": 88.06,
       "id_mda": "13703",
@@ -3433,6 +3412,13 @@
       "id_mda": "8625",
       "nombre": "TTM",
       "sustancia": "ACEITE DE SOJA",
+      "ct": "III"
+    },
+    "30461": {
+      "cantidad": 48947.22,
+      "id_mda": "5353",
+      "nombre": "SELECT",
+      "sustancia": "CLETODIM",
       "ct": "III"
     },
     "41900": {
@@ -3497,6 +3483,13 @@
       "nombre": "SMART FOIL",
       "sustancia": "COMPLEJO - BINARIO",
       "ct": "FT"
+    },
+    "40316": {
+      "cantidad": 440.96,
+      "id_mda": "16882",
+      "nombre": "SULFENTRAZONE 50 SIGMA",
+      "sustancia": "SULFENTRAZONE",
+      "ct": "III"
     },
     "40737": {
       "cantidad": 480.0,
@@ -3576,17 +3569,10 @@
       "ct": "IV"
     },
     "42452": {
-      "cantidad": 812.18,
+      "cantidad": 764.48,
       "id_mda": "16599",
       "nombre": "VOLIAM 20",
       "sustancia": "CLORANTRANILIPROLE",
-      "ct": "IV"
-    },
-    "36639": {
-      "cantidad": 246461.15,
-      "id_mda": "7417",
-      "nombre": "POWER PLUS II",
-      "sustancia": "GLIFOSATO",
       "ct": "IV"
     },
     "34802": {
@@ -3624,6 +3610,13 @@
       "sustancia": "TIAMETOXAM + LAMBDACIALOTRINA",
       "ct": "II"
     },
+    "36639": {
+      "cantidad": 245644.47,
+      "id_mda": "7417",
+      "nombre": "POWER PLUS II",
+      "sustancia": "GLIFOSATO",
+      "ct": "IV"
+    },
     "38583": {
       "cantidad": 1065.0,
       "id_mda": "8975",
@@ -3651,13 +3644,6 @@
       "nombre": "MEGAFOL",
       "sustancia": "FERTILIZANTE - COMPUESTO - FOLIAR - NITROGENADO POTASICO",
       "ct": "FT"
-    },
-    "39023": {
-      "cantidad": 329.93,
-      "id_mda": "9394",
-      "nombre": "GLIFOSATO FULL II SIGMA",
-      "sustancia": "GLIFOSATO",
-      "ct": "IV"
     },
     "40123": {
       "cantidad": 5200.0,
@@ -3695,7 +3681,7 @@
       "ct": "IV"
     },
     "40141": {
-      "cantidad": 4530.44,
+      "cantidad": 4040.43,
       "id_mda": "10631",
       "nombre": "2,4 D LV 89 SIGMA",
       "sustancia": "2,4-D",
@@ -3729,13 +3715,6 @@
       "sustancia": "S-METOLACLORO",
       "ct": "III"
     },
-    "33606": {
-      "cantidad": 17.31,
-      "id_mda": "5842",
-      "nombre": "PIVOT",
-      "sustancia": "IMAZETAPIR",
-      "ct": "IV"
-    },
     "35557": {
       "cantidad": 31.83,
       "id_mda": "6775",
@@ -3750,13 +3729,6 @@
       "sustancia": "SULFENTRAZONE",
       "ct": "III"
     },
-    "38707": {
-      "cantidad": 75.24,
-      "id_mda": "9090",
-      "nombre": "CLETODIM SIGMA",
-      "sustancia": "CLETODIM",
-      "ct": "III"
-    },
     "38231": {
       "cantidad": 82.62,
       "id_mda": "8655",
@@ -3769,6 +3741,34 @@
       "id_mda": "6442",
       "nombre": "CLEARSOL DF",
       "sustancia": "IMAZAPIR + IMAZAMOX",
+      "ct": "IV"
+    },
+    "17920": {
+      "cantidad": 283.1,
+      "id_mda": "13720",
+      "nombre": "FULLTEC",
+      "sustancia": "COMPLEJO - BINARIO - FOLIAR",
+      "ct": "FT"
+    },
+    "38707": {
+      "cantidad": 16.74,
+      "id_mda": "9090",
+      "nombre": "CLETODIM SIGMA",
+      "sustancia": "CLETODIM",
+      "ct": "III"
+    },
+    "39023": {
+      "cantidad": 1414.29,
+      "id_mda": "9394",
+      "nombre": "GLIFOSATO FULL II SIGMA",
+      "sustancia": "GLIFOSATO",
+      "ct": "IV"
+    },
+    "33606": {
+      "cantidad": 727.87,
+      "id_mda": "5842",
+      "nombre": "PIVOT",
+      "sustancia": "IMAZETAPIR",
       "ct": "IV"
     }
   },
@@ -3835,13 +3835,6 @@
       "nombre": "CONVEY",
       "senasa": "35058",
       "sustancia": "TOPRAMEZONE"
-    },
-    "affinity": {
-      "cantidad": 634.88,
-      "id_mda": "6060",
-      "nombre": "AFFINITY",
-      "senasa": "34130",
-      "sustancia": "CARFENTRAZONE ETHYL"
     },
     "adama essentials bromotril": {
       "cantidad": 219.0,
@@ -4144,6 +4137,13 @@
       "senasa": "40427",
       "sustancia": "DIFLUFENICAN"
     },
+    "affinity": {
+      "cantidad": 614.47,
+      "id_mda": "6060",
+      "nombre": "AFFINITY",
+      "senasa": "34130",
+      "sustancia": "CARFENTRAZONE ETHYL"
+    },
     "stagger": {
       "cantidad": 101.0,
       "id_mda": "7231",
@@ -4235,13 +4235,6 @@
       "senasa": "39991",
       "sustancia": "HALOXIFOP-P METIL"
     },
-    "pixxaro": {
-      "cantidad": 2205.0,
-      "id_mda": "15509",
-      "nombre": "PIXXARO",
-      "senasa": "40386",
-      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL"
-    },
     "bifentrin 25 sigma": {
       "cantidad": 10.0,
       "id_mda": "10398",
@@ -4313,7 +4306,7 @@
       "sustancia": "PROCIMIDONE"
     },
     "karate con tecnologia zeon": {
-      "cantidad": 1005.11,
+      "cantidad": 1002.97,
       "id_mda": "5727",
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "senasa": "33310",
@@ -4571,6 +4564,13 @@
       "senasa": "18539",
       "sustancia": "FERTILIZANTE - SIMPLE - FOLIAR"
     },
+    "pixxaro": {
+      "cantidad": 2123.33,
+      "id_mda": "15509",
+      "nombre": "PIXXARO",
+      "senasa": "40386",
+      "sustancia": "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL"
+    },
     "moav 50 sc": {
       "cantidad": 70.0,
       "id_mda": "8433",
@@ -4802,13 +4802,6 @@
       "senasa": "33355",
       "sustancia": "ACEITE VEGETAL DE SOJA"
     },
-    "top zinc max": {
-      "cantidad": 279.37,
-      "id_mda": "13684",
-      "nombre": "TOP ZINC MAX",
-      "senasa": "17879",
-      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS"
-    },
     "esus": {
       "cantidad": 60.0,
       "id_mda": "10254",
@@ -4900,13 +4893,6 @@
       "senasa": "41497",
       "sustancia": "SAFLUFENACIL + TRIFLUDIMOXAZIN"
     },
-    "fulltec": {
-      "cantidad": 326.03,
-      "id_mda": "13720",
-      "nombre": "FULLTEC",
-      "senasa": "17920",
-      "sustancia": "COMPLEJO - BINARIO - FOLIAR"
-    },
     "matayuyos selectivo mcpa": {
       "cantidad": 6240.0,
       "id_mda": "5315",
@@ -4991,13 +4977,6 @@
       "senasa": "42151",
       "sustancia": "CLETODIM"
     },
-    "sulfentrazone 50 sigma": {
-      "cantidad": 523.08,
-      "id_mda": "16882",
-      "nombre": "SULFENTRAZONE 50 SIGMA",
-      "senasa": "40316",
-      "sustancia": "SULFENTRAZONE"
-    },
     "diflu 50 controler ii": {
       "cantidad": 85.0,
       "id_mda": "16641",
@@ -5039,6 +5018,13 @@
       "nombre": "YAMATO TOP",
       "senasa": "40658",
       "sustancia": "PIROXASULFONE"
+    },
+    "top zinc max": {
+      "cantidad": 195.48,
+      "id_mda": "13684",
+      "nombre": "TOP ZINC MAX",
+      "senasa": "17879",
+      "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS"
     },
     "timerol plus": {
       "cantidad": 100.0,
@@ -5299,13 +5285,6 @@
       "senasa": "36815",
       "sustancia": "PARAQUAT DICLORURO"
     },
-    "select": {
-      "cantidad": 49277.75,
-      "id_mda": "5353",
-      "nombre": "SELECT",
-      "senasa": "30461",
-      "sustancia": "CLETODIM"
-    },
     "fulltec max": {
       "cantidad": 88.06,
       "id_mda": "13703",
@@ -5340,6 +5319,13 @@
       "nombre": "TTM",
       "senasa": "38200",
       "sustancia": "ACEITE DE SOJA"
+    },
+    "select": {
+      "cantidad": 48947.22,
+      "id_mda": "5353",
+      "nombre": "SELECT",
+      "senasa": "30461",
+      "sustancia": "CLETODIM"
     },
     "metribuzin 48 insuagro": {
       "cantidad": 300.0,
@@ -5403,6 +5389,13 @@
       "nombre": "SMART FOIL",
       "senasa": "16167",
       "sustancia": "COMPLEJO - BINARIO"
+    },
+    "sulfentrazone 50 sigma": {
+      "cantidad": 440.96,
+      "id_mda": "16882",
+      "nombre": "SULFENTRAZONE 50 SIGMA",
+      "senasa": "40316",
+      "sustancia": "SULFENTRAZONE"
     },
     "milenial 50": {
       "cantidad": 480.0,
@@ -5489,18 +5482,11 @@
       "sustancia": "GLIFOSATO"
     },
     "voliam 20": {
-      "cantidad": 812.18,
+      "cantidad": 764.48,
       "id_mda": "16599",
       "nombre": "VOLIAM 20",
       "senasa": "42452",
       "sustancia": "CLORANTRANILIPROLE"
-    },
-    "power plus ii": {
-      "cantidad": 246461.15,
-      "id_mda": "7417",
-      "nombre": "POWER PLUS II",
-      "senasa": "36639",
-      "sustancia": "GLIFOSATO"
     },
     "axial": {
       "cantidad": 899.0,
@@ -5537,6 +5523,13 @@
       "senasa": "34554",
       "sustancia": "TIAMETOXAM + LAMBDACIALOTRINA"
     },
+    "power plus ii": {
+      "cantidad": 245644.47,
+      "id_mda": "7417",
+      "nombre": "POWER PLUS II",
+      "senasa": "36639",
+      "sustancia": "GLIFOSATO"
+    },
     "atranex 90": {
       "cantidad": 1065.0,
       "id_mda": "8975",
@@ -5564,13 +5557,6 @@
       "nombre": "MEGAFOL",
       "senasa": "18180",
       "sustancia": "FERTILIZANTE - COMPUESTO - FOLIAR - NITROGENADO POTASICO"
-    },
-    "glifosato full ii sigma": {
-      "cantidad": 329.93,
-      "id_mda": "9394",
-      "nombre": "GLIFOSATO FULL II SIGMA",
-      "senasa": "39023",
-      "sustancia": "GLIFOSATO"
     },
     "lobuno": {
       "cantidad": 5200.0,
@@ -5615,7 +5601,7 @@
       "sustancia": "GLIFOSATO"
     },
     "2 4 d lv 89 sigma": {
-      "cantidad": 4530.44,
+      "cantidad": 4040.43,
       "id_mda": "10631",
       "nombre": "2,4 D LV 89 SIGMA",
       "senasa": "40141",
@@ -5649,13 +5635,6 @@
       "senasa": "39535",
       "sustancia": "S-METOLACLORO"
     },
-    "pivot": {
-      "cantidad": 17.31,
-      "id_mda": "5842",
-      "nombre": "PIVOT",
-      "senasa": "33606",
-      "sustancia": "IMAZETAPIR"
-    },
     "adama essentials imatron": {
       "cantidad": 31.83,
       "id_mda": "6775",
@@ -5670,13 +5649,6 @@
       "senasa": "39754",
       "sustancia": "SULFENTRAZONE"
     },
-    "cletodim sigma": {
-      "cantidad": 75.24,
-      "id_mda": "9090",
-      "nombre": "CLETODIM SIGMA",
-      "senasa": "38707",
-      "sustancia": "CLETODIM"
-    },
     "luxor": {
       "cantidad": 82.62,
       "id_mda": "8655",
@@ -5690,6 +5662,34 @@
       "nombre": "CLEARSOL DF",
       "senasa": "34908",
       "sustancia": "IMAZAPIR + IMAZAMOX"
+    },
+    "fulltec": {
+      "cantidad": 283.1,
+      "id_mda": "13720",
+      "nombre": "FULLTEC",
+      "senasa": "17920",
+      "sustancia": "COMPLEJO - BINARIO - FOLIAR"
+    },
+    "cletodim sigma": {
+      "cantidad": 16.74,
+      "id_mda": "9090",
+      "nombre": "CLETODIM SIGMA",
+      "senasa": "38707",
+      "sustancia": "CLETODIM"
+    },
+    "glifosato full ii sigma": {
+      "cantidad": 1414.29,
+      "id_mda": "9394",
+      "nombre": "GLIFOSATO FULL II SIGMA",
+      "senasa": "39023",
+      "sustancia": "GLIFOSATO"
+    },
+    "pivot": {
+      "cantidad": 727.87,
+      "id_mda": "5842",
+      "nombre": "PIVOT",
+      "senasa": "33606",
+      "sustancia": "IMAZETAPIR"
     }
   },
   "stock_por_sustancia": {
@@ -5735,7 +5735,7 @@
       }
     },
     "LAMBDACIALOTRINA": {
-      "cantidad": 2054.39,
+      "cantidad": 2052.25,
       "marcas": {
         "AIKIDO 25": 47.0,
         "MANTO": 143.0,
@@ -5743,7 +5743,7 @@
         "DAARGUS LAMBDA": 476.0,
         "AIKIDO": 122.0,
         "CENTINEL CS": 55.0,
-        "KARATE® CON TECNOLOGIA ZEON™": 1005.11,
+        "KARATE® CON TECNOLOGIA ZEON™": 1002.97,
         "KARATE ZEON 5 CS": 161.28
       }
     },
@@ -5763,12 +5763,6 @@
       "cantidad": 23.0,
       "marcas": {
         "CONVEY": 23.0
-      }
-    },
-    "CARFENTRAZONE ETHYL": {
-      "cantidad": 634.88,
-      "marcas": {
-        "AFFINITY": 634.88
       }
     },
     "BROMOXINIL": {
@@ -5867,7 +5861,7 @@
       }
     },
     "2,4-D": {
-      "cantidad": 173155.24,
+      "cantidad": 172665.23,
       "marcas": {
         "HERBIFEN ADVANCE": 78870.65,
         "NOVOLESTER 97": 1656.0,
@@ -5881,7 +5875,7 @@
         "ENLIST": 61125.21,
         "2,4D- EHE AGROTERRUM": 198.42,
         "ALLGRAM 2,4 D 89 ESTER": 3420.0,
-        "2,4 D LV 89 SIGMA": 4530.44,
+        "2,4 D LV 89 SIGMA": 4040.43,
         "WEIZEN NT": 5894.52
       }
     },
@@ -5983,6 +5977,12 @@
         "TUKEN": 713.48
       }
     },
+    "CARFENTRAZONE ETHYL": {
+      "cantidad": 614.47,
+      "marcas": {
+        "AFFINITY": 614.47
+      }
+    },
     "PIRAFLUFEN ETIL": {
       "cantidad": 101.0,
       "marcas": {
@@ -6014,7 +6014,7 @@
       }
     },
     "CLETODIM": {
-      "cantidad": 68988.84,
+      "cantidad": 68599.81,
       "marcas": {
         "CLETO AGRO 24": 1023.0,
         "EUDOR 24": 3580.0,
@@ -6028,13 +6028,13 @@
         "CLETO S 24%": 600.0,
         "CLETODIM 36% EBC": 320.0,
         "CLETODIM 24 SINO-AGRI": 1160.0,
-        "SELECT": 49277.75,
         "CLETODIM 24 EBC": 260.0,
+        "SELECT": 48947.22,
         "TRASPECT M": 386.59,
         "SELECT 36 EC": 500.0,
         "CLETIODIM 24 ARM EBC": 600.0,
-        "CLETODIM SIGMA": 75.24,
-        "LUXOR": 82.62
+        "LUXOR": 82.62,
+        "CLETODIM SIGMA": 16.74
       }
     },
     "BENAZOLIN ETIL": {
@@ -6045,10 +6045,10 @@
       }
     },
     "CLORANTRANILIPROLE": {
-      "cantidad": 850.18,
+      "cantidad": 802.48,
       "marcas": {
         "CORAGEN": 38.0,
-        "VOLIAM 20": 812.18
+        "VOLIAM 20": 764.48
       }
     },
     "ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL": {
@@ -6060,14 +6060,14 @@
       }
     },
     "SULFENTRAZONE": {
-      "cantidad": 4451.06,
+      "cantidad": 4368.94,
       "marcas": {
         "ADELFOS": 285.0,
         "DESPEJE": 15.0,
         "MOAV 50 SC": 70.0,
         "GUERRER MYL": 1180.0,
-        "SULFENTRAZONE 50 SIGMA": 523.08,
         "BORAL 50 SC": 790.0,
+        "SULFENTRAZONE 50 SIGMA": 440.96,
         "MILENIAL 50": 480.0,
         "CAPAZ 50 SC": 1068.4,
         "SULFENTRAZONE NOVA 50": 39.58
@@ -6084,12 +6084,6 @@
       "cantidad": 130.0,
       "marcas": {
         "GALANT MAX": 130.0
-      }
-    },
-    "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL": {
-      "cantidad": 2205.0,
-      "marcas": {
-        "PIXXARO": 2205.0
       }
     },
     "BIFENTRIN": {
@@ -6199,7 +6193,7 @@
       }
     },
     "GLIFOSATO": {
-      "cantidad": 445823.98,
+      "cantidad": 446091.66,
       "marcas": {
         "PANZER GOLD EN": 20800.0,
         "PANZER GOLD": 21460.0,
@@ -6210,10 +6204,10 @@
         "KAISER FULL III": 2720.0,
         "ROUNDUP ULTRAMAX": 345.0,
         "TOUCHDOWN PLUS": 1880.0,
-        "POWER PLUS II": 246461.15,
         "KAISER FULL II": 960.0,
-        "GLIFOSATO FULL II SIGMA": 329.93,
-        "SULFOSATO TOUCHDOWN": 131967.9
+        "POWER PLUS II": 245644.47,
+        "SULFOSATO TOUCHDOWN": 131967.9,
+        "GLIFOSATO FULL II SIGMA": 1414.29
       }
     },
     "M.C.P.A.": {
@@ -6306,6 +6300,12 @@
         "OPTIMIX": 199.88
       }
     },
+    "CLOQUINTOCET MEXIL + FLUROXIPIR MEPTIL + HALAUXIFEN METIL": {
+      "cantidad": 2123.33,
+      "marcas": {
+        "PIXXARO": 2123.33
+      }
+    },
     "FERTILIZANTE - COMPUESTO - FOLIAR - FERTIRRIEGO - SIMPLE": {
       "cantidad": 36.0,
       "marcas": {
@@ -6330,12 +6330,12 @@
       }
     },
     "IMAZETAPIR": {
-      "cantidad": 4492.08,
+      "cantidad": 5202.64,
       "marcas": {
         "ATANOR IMAZETAPIR 10,6 SL": 3800.0,
         "IMAZE AGROTERRUM": 300.0,
         "XCALIBUR": 374.77,
-        "PIVOT": 17.31
+        "PIVOT": 727.87
       }
     },
     "AMINOPIRALID + PICLORAM + TRICLOPIR": {
@@ -6389,12 +6389,6 @@
         "ELATUS ACE CON TECNOLOGIA SOLATENOL": 302.83
       }
     },
-    "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS": {
-      "cantidad": 219.37,
-      "marcas": {
-        "TOP ZINC MAX": 219.37
-      }
-    },
     "COMPLEJO - FERTIRRIEGO - NITROGENADO": {
       "cantidad": 60.0,
       "marcas": {
@@ -6406,12 +6400,6 @@
       "marcas": {
         "TRIFLURALINA ATANOR 44,5": 260.0,
         "ADAMA ESSENTIALS PREMERGE": 820.0
-      }
-    },
-    "FERTILIZANTE - COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS - N - P + MICRONUTRIENTES": {
-      "cantidad": 60.0,
-      "marcas": {
-        "TOP ZINC MAX": 60.0
       }
     },
     "SIMPLE - FOLIAR": {
@@ -6436,12 +6424,6 @@
       "cantidad": 76.95,
       "marcas": {
         "VORAXOR": 76.95
-      }
-    },
-    "COMPLEJO - BINARIO - FOLIAR": {
-      "cantidad": 326.03,
-      "marcas": {
-        "FULLTEC": 326.03
       }
     },
     "SPINETORAM": {
@@ -6488,6 +6470,12 @@
       "marcas": {
         "YAMATO TOP": 95.0,
         "YAMATO": 600.0
+      }
+    },
+    "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS": {
+      "cantidad": 195.48,
+      "marcas": {
+        "TOP ZINC MAX": 195.48
       }
     },
     "IMIDACLOPRID + BETA CIFLUTRIN": {
@@ -6638,6 +6626,12 @@
       "cantidad": 2.08,
       "marcas": {
         "CLEARSOL DF": 2.08
+      }
+    },
+    "COMPLEJO - BINARIO - FOLIAR": {
+      "cantidad": 283.1,
+      "marcas": {
+        "FULLTEC": 283.1
       }
     }
   },
