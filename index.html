@@ -573,12 +573,52 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .cupos-filtros { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; color: var(--gray); }
 .cupos-filtros > label { font-weight: 600; }
 .cupos-check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.cupos-modelo { padding: 0; overflow: hidden; }
+.cupos-modelo { padding: 0; overflow: hidden; scroll-margin-top: 150px; }
 .cupos-modelo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: #fffbe8; border-bottom: 1px solid #f0e4b8; }
 .cupos-modelo-tit { font-size: 13.5px; font-weight: 700; color: var(--dark); }
 .cupos-modelo-nro { display: inline-block; background: var(--dark); color: var(--yellow); border-radius: 6px; padding: 1px 8px; font-size: 11px; font-weight: 800; margin-right: 6px; letter-spacing: .03em; }
-.cupos-modelo-body { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(420px, 8fr); gap: 14px; padding: 12px 14px; }
+.cupos-modelo-body { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(420px, 8fr); gap: 14px; padding: 14px; background: #f5f6f8; align-items: start; }
 @media (max-width: 960px) { .cupos-modelo-body { grid-template-columns: 1fr; } }
+/* Modelo de CP y cupos: dos recuadros distintos dentro de cada tarjeta */
+.cupos-panel { background: #fff; border: 1px solid #d9dee4; border-radius: 10px; overflow: hidden; min-width: 0; }
+.cupos-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.cupos-panel-head .btn { text-transform: none; letter-spacing: 0; }
+.cupos-panel-cp .cupos-panel-head { background: #eaeff4; color: #34495e; border-bottom: 1px solid #d9dee4; }
+.cupos-panel-cupos { border-color: #b7dcc2; }
+.cupos-panel-cupos .cupos-panel-head { background: #e6f4ea; color: #1b6e3a; border-bottom: 1px solid #b7dcc2; }
+.cupos-panel-body { padding: 10px 12px; }
+/* Hojas agrupadas por cultivo */
+.cupos-hojas { flex-direction: column; gap: 6px; }
+.cupos-hojas-fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cupos-cultivo-lbl { min-width: 104px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #666; }
+.cupos-hoja-chip.resumen { border-color: #b7dcc2; }
+/* Resumen de cupos disponibles por día */
+.cupos-kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.cupos-kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; min-width: 120px; }
+.cupos-kpi .v { font-size: 22px; font-weight: 800; color: var(--dark); line-height: 1.15; }
+.cupos-kpi .l { font-size: 10.5px; color: var(--gray); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.cupos-kpi.warn { border-color: #f3c58f; background: #fff8ef; }
+.cupos-kpi.warn .v { color: #b35c00; }
+.cupos-resumen { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cupos-resumen th { background: var(--dark); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 8px; text-align: center; white-space: nowrap; }
+.cupos-resumen th .sub { display: block; font-weight: 400; opacity: .75; font-size: 10.5px; }
+.cupos-resumen th.hoy { background: var(--yellow); color: var(--dark); }
+.cupos-resumen th.mod, .cupos-resumen td.mod { text-align: left; }
+.cupos-resumen td { padding: 6px 8px; border-bottom: 1px solid #eceef1; text-align: center; vertical-align: middle; }
+.cupos-resumen td.hoy { background: #fffbe8; }
+.cupos-resumen td.finde { background: #fafafa; }
+.cupos-resumen td.tot { font-weight: 800; }
+.cupos-resumen tr.grupo td { background: #eaeff4; font-weight: 800; color: #34495e; border-top: 2px solid #d9dee4; }
+.cupos-resumen tr.grupo td.mod { text-transform: uppercase; letter-spacing: .05em; font-size: 11.5px; }
+.cupos-resumen tfoot td { font-weight: 800; border-top: 2px solid var(--dark); background: #fff; }
+.cupos-resumen .n { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 10px; background: #e3f4e8; color: #1b6e3a; font-weight: 800; }
+.cupos-resumen .n.atr { background: #fff1e0; color: #b35c00; }
+.cupos-resumen .cero { color: #c8c8c8; }
+.cupos-res-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--dark); cursor: pointer; text-align: left; text-decoration: underline dotted #999; text-underline-offset: 3px; }
+.cupos-res-link:hover { color: #1967d2; }
+.cupos-res-sub { display: block; font-size: 11px; color: var(--gray); font-weight: 400; }
+.cupos-modelo.flash { animation: cuposFlash 1.6s ease-out 1; }
+@keyframes cuposFlash { 0% { box-shadow: 0 0 0 3px var(--yellow); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .cupos-cp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .cupos-cp-table th { text-align: left; font-size: 10.5px; color: #777; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; border-bottom: 1.5px solid var(--border); }
 .cupos-cp-table td { padding: 5px 6px; border-bottom: 1px solid #f2f2f2; vertical-align: top; white-space: pre-line; }
@@ -1413,7 +1453,7 @@ dialog.ocv-dialog::backdrop {
         </div>
         <div id="cuposStatus"></div>
         <div class="cupos-hojas" id="cuposHojasBar" aria-label="Hojas del Excel de cupos"></div>
-        <div class="cupos-filtros">
+        <div class="cupos-filtros" id="cuposFiltrosBar">
           <label for="cuposFiltro">Cupos a mostrar</label>
           <select id="cuposFiltro">
             <option value="recientes">Disponibles, pisados y de los últimos 7 días</option>
@@ -12724,7 +12764,12 @@ var CUPOS_STATE = {
   verVacios: false,
   uiBound: false,
   migracion: [],
-  editSpId: null
+  editSpId: null,
+  fechasRevisadas: false,
+  fechasReparando: false,
+  fechasProgreso: "",
+  fechasSinDato: 0,
+  fechaColError: ""
 };
 
 function cuposPuedeEditar() { return puedeGestionarAsignaciones(); }
@@ -12967,7 +13012,9 @@ async function cuposLeerColumnas(listId) {
       isBoolean: Boolean(c.boolean),
       isChoice: Boolean(c.choice),
       isMultiline: Boolean(c.text && c.text.allowMultipleLines),
-      maxLength: (c.text && c.text.maxLength) ? c.text.maxLength : 255
+      maxLength: (c.text && c.text.maxLength) ? c.text.maxLength : 255,
+      tipo: c.dateTime ? "fecha y hora" : (c.number || c.currency) ? "número" : c.choice ? "opción" : c.text ? "texto" :
+        (Object.keys(c).filter(function(k) { return ["calculated", "lookup", "boolean", "personOrGroup", "hyperlinkOrPicture"].indexOf(k) !== -1; })[0] || "otro")
     };
   });
   CUPOS_STATE.colMap = map;
@@ -12982,8 +13029,6 @@ function cuposParseSpItem(it) {
     var v = c ? f[c] : undefined;
     return v == null ? "" : v;
   }
-  var fechaRaw = String(g("Fecha") || "");
-  var mF = fechaRaw.match(/^(\d{4}-\d{2}-\d{2})/);
   var hoja = cuposHojaBase(cuposCellText(g("Hoja")));
   var modelo = parseInt(g("Modelo"), 10) || 1;
   return {
@@ -12992,7 +13037,7 @@ function cuposParseSpItem(it) {
     hoja: hoja,
     modelo: modelo,
     modeloKey: cuposModeloKey(hoja, modelo),
-    fecha: mF ? mF[1] : cuposExcelFecha(fechaRaw),
+    fecha: cuposLeerFechaSp(g("Fecha")),
     campo: cuposCellText(g("Campo")),
     estado: cuposEstadoCanon(g("Estado")),
     auxiliar: cuposCellText(g("Auxiliar")),
@@ -13004,9 +13049,25 @@ function cuposParseSpItem(it) {
   };
 }
 
+// La columna Fecha puede ser de tipo fecha (ISO), número (serial de Excel, si la lista se creó desde Excel) o texto
+function cuposLeerFechaSp(v) {
+  if (typeof v === "number") return cuposExcelFecha(v);
+  var s = String(v == null ? "" : v).trim();
+  var m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+  if (/^\d{5}(\.\d+)?$/.test(s)) return cuposExcelFecha(Number(s));
+  return cuposExcelFecha(s);
+}
+
+function cuposFechaASerialExcel(iso) {
+  var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? Math.round(Date.UTC(+m[1], (+m[2]) - 1, +m[3]) / 86400000) + 25569 : undefined;
+}
+
 function cuposFormatVal(meta, val, nombre) {
   if (meta.isNumber) {
     if (val === "" || val == null) return undefined;
+    if (nombre === "Fecha") return cuposFechaASerialExcel(val);
     var n = Number(val);
     return isNaN(n) ? undefined : n;
   }
@@ -13181,6 +13242,71 @@ function cuposHuerfanos() {
   return CUPOS_STATE.items.filter(function(c) { return !keys[c.modeloKey]; });
 }
 
+/* Cupos sin fecha en la lista (p. ej. importados cuando la columna Fecha no la guardaba): la fecha se busca en el
+   Excel por código y se completa. Corre una vez por sesión, sólo para quien puede editar cupos. */
+async function cuposCompletarFechasFaltantes() {
+  if (CUPOS_STATE.fechasRevisadas || CUPOS_STATE.fechasReparando) return 0;
+  if (!cuposPuedeEditar() || !CUPOS_STATE.excel || !CUPOS_STATE.listId || !cuposCol("Fecha")) return 0;
+  var sinFecha = CUPOS_STATE.items.filter(function(c) { return !c.fecha; });
+  CUPOS_STATE.fechasRevisadas = true;
+  if (!sinFecha.length) return 0;
+  var idx = {};
+  CUPOS_STATE.excel.hojas.forEach(function(h) {
+    h.modelos.forEach(function(mo) {
+      mo.cupos.forEach(function(cu) {
+        if (!cu.fecha) return;
+        var k = cuposCodigoKey(cu.cupo);
+        (idx[k] = idx[k] || []).push({ mo: mo, cu: cu });
+      });
+    });
+  });
+  var tareas = [];
+  sinFecha.forEach(function(c) {
+    var cands = idx[cuposCodigoKey(c.cupo)];
+    if (!cands) return;
+    var x = cands.filter(function(y) { return y.mo.key === c.modeloKey; })[0] || cands[0];
+    tareas.push({ c: c, x: x });
+  });
+  CUPOS_STATE.fechasSinDato = sinFecha.length - tareas.length;
+  if (!tareas.length) { cuposRenderStatus(false); return 0; }
+  CUPOS_STATE.fechasReparando = true;
+  var ok = 0;
+  try {
+    for (var i = 0; i < tareas.length; i++) {
+      CUPOS_STATE.fechasProgreso = "Completando desde el Excel la fecha de los cupos que no la tienen: " + (i + 1) + " de " + tareas.length + "...";
+      cuposRenderStatus(false);
+      var t = tareas[i];
+      var fresh = await cuposLeerItemFresco(t.c.spId);
+      if (!fresh) continue;
+      if (fresh.fecha) { cuposActualizarCache(fresh); continue; }
+      await cuposGuardarSp(t.c.spId, { fecha: t.x.cu.fecha });
+      var check = await cuposLeerItemFresco(t.c.spId);
+      if (!check || !check.fecha) {
+        var col = cuposCol("Fecha");
+        var tipo = ((CUPOS_STATE.colMeta[col] || {}).tipo) || "desconocido";
+        CUPOS_STATE.fechaColError = "La columna «Fecha» de la lista " + CONFIG.cuposListName + " no está guardando las fechas (tipo de columna: " + tipo +
+          "). En SharePoint, cambiala a «Fecha y hora» (solo fecha) y tocá «Actualizar».";
+        CUPOS_STATE.fechasRevisadas = false;
+        break;
+      }
+      var hist = cuposSumarHistorial(check.historial, cuposLineaHistorial("Fecha completada desde el Excel (hoja «" + t.x.mo.hojaNombre + "», fila " + t.x.cu.fila + "): " + cuposFmtFecha(t.x.cu.fecha)));
+      await cuposGuardarSp(t.c.spId, { historial: hist });
+      check.historial = hist;
+      cuposActualizarCache(check);
+      ok++;
+    }
+  } catch (e) {
+    console.error("Completar fechas de cupos:", e);
+    CUPOS_STATE.fechasRevisadas = false;
+  } finally {
+    CUPOS_STATE.fechasReparando = false;
+    CUPOS_STATE.fechasProgreso = "";
+  }
+  if (cuposTabVisible()) cuposRenderTab();
+  if (ok) cuposToastDiferido("Se completó desde el Excel la fecha de " + ok + " cupo(s)", "success");
+  return ok;
+}
+
 /* ── Pestaña Logística → Modelos de CP y Cupos ── */
 async function cuposInitTab(force) {
   cuposBindUiOnce();
@@ -13194,7 +13320,9 @@ async function cuposInitTab(force) {
     cuposCargarExcel(force).catch(function(e) { console.error("Excel de cupos:", e); }),
     cuposCargarItems(force).catch(function(e) { console.error("Lista de cupos:", e); })
   ]);
+  if (force) CUPOS_STATE.fechaColError = "";
   cuposRenderTab();
+  cuposCompletarFechasFaltantes();
 }
 
 function cuposTabVisible() {
@@ -13245,6 +13373,16 @@ function cuposRenderStatus(cargando) {
       alertas += "<div class=\"cupos-alert warn\">A la lista <code>" + escHtml(CONFIG.cuposListName) + "</code> le faltan las columnas: <strong>" +
         escHtml(CUPOS_STATE.colsFaltantes.join(", ")) + "</strong>. Agregalas en SharePoint para que los cupos queden asociados a su modelo.</div>";
     }
+    if (CUPOS_STATE.fechasProgreso) {
+      alertas += "<div class=\"cupos-alert warn\">⏳ " + escHtml(CUPOS_STATE.fechasProgreso) + " No cierres la pestaña.</div>";
+    }
+    if (CUPOS_STATE.fechaColError) {
+      alertas += "<div class=\"cupos-alert error\">⚠ " + escHtml(CUPOS_STATE.fechaColError) + "</div>";
+    }
+    var nSinFecha = CUPOS_STATE.items.filter(function(c) { return !c.fecha; }).length;
+    if (nSinFecha && !CUPOS_STATE.fechasProgreso && !CUPOS_STATE.fechaColError && CUPOS_STATE.fechasRevisadas) {
+      alertas += "<div class=\"cupos-alert warn\">" + nSinFecha + " cupo(s) no tienen fecha y no se encontraron en el Excel: cargásela con «Editar».</div>";
+    }
   } else if (cargando) {
     linea.push("Conectando con la lista de cupos...");
   }
@@ -13273,25 +13411,187 @@ function cuposRenderHojasBar() {
   if (!bar) return;
   var ex = CUPOS_STATE.excel;
   if (!ex) { bar.innerHTML = ""; return; }
-  var hojas = ex.hojas.filter(function(h) { return !h.terminado; }).concat(ex.hojas.filter(function(h) { return h.terminado; }));
   var huerf = cuposHuerfanos();
-  var keys = hojas.map(function(h) { return h.key; });
+  var grupos = cuposHojasPorCultivo(ex.hojas);
+  var keys = ["__resumen__"].concat(ex.hojas.map(function(h) { return h.key; }));
   if (huerf.length) keys.push("__huerfanos__");
-  if (keys.indexOf(CUPOS_STATE.hojaSel) === -1) {
-    var conDisp = hojas.filter(function(h) { return !h.terminado && cuposDisponiblesDeHoja(h) > 0; })[0];
-    CUPOS_STATE.hojaSel = (conDisp || hojas[0] || {}).key || "";
+  if (keys.indexOf(CUPOS_STATE.hojaSel) === -1) CUPOS_STATE.hojaSel = "__resumen__";
+  function chip(key, texto, n, extraCls, title) {
+    var act = key === CUPOS_STATE.hojaSel;
+    return "<button type=\"button\" class=\"cupos-hoja-chip" + (act ? " active" : "") + (extraCls ? " " + extraCls : "") + "\" data-hoja=\"" + escHtml(key) + "\"" +
+      " aria-pressed=\"" + (act ? "true" : "false") + "\"" + (title ? " title=\"" + escHtml(title) + "\"" : "") + ">" + texto +
+      (n == null ? "" : "<span class=\"cnt" + (n ? "" : " cero") + "\">" + n + "</span>") + "</button>";
   }
-  var html = hojas.map(function(h) {
-    var n = cuposDisponiblesDeHoja(h);
-    return "<button type=\"button\" class=\"cupos-hoja-chip" + (h.key === CUPOS_STATE.hojaSel ? " active" : "") + (h.terminado ? " terminado" : "") + "\" data-hoja=\"" + escHtml(h.key) + "\"" +
-      " aria-pressed=\"" + (h.key === CUPOS_STATE.hojaSel ? "true" : "false") + "\" title=\"" + escHtml(h.modelos.length + " modelo(s) de CP · " + n + " cupo(s) disponible(s)") + "\">" +
-      escHtml(h.nombre) + "<span class=\"cnt" + (n ? "" : " cero") + "\">" + n + "</span></button>";
-  }).join("");
-  if (huerf.length) {
-    html += "<button type=\"button\" class=\"cupos-hoja-chip" + (CUPOS_STATE.hojaSel === "__huerfanos__" ? " active" : "") + "\" data-hoja=\"__huerfanos__\" aria-pressed=\"" +
-      (CUPOS_STATE.hojaSel === "__huerfanos__" ? "true" : "false") + "\" title=\"Cupos cuyo modelo ya no está en el Excel\">⚠ Sin modelo en el Excel<span class=\"cnt cero\">" + huerf.length + "</span></button>";
-  }
+  var totalDisp = CUPOS_STATE.items.filter(function(c) { return c.estado === "Disponible"; }).length;
+  var html = "<div class=\"cupos-hojas-fila\"><span class=\"cupos-cultivo-lbl\">Vista general</span>" +
+    chip("__resumen__", "📊 Resumen por día", totalDisp, "resumen", "Cupos disponibles de todos los modelos, por día") +
+    (huerf.length ? chip("__huerfanos__", "⚠ Sin modelo en el Excel", huerf.length, "", "Cupos cuyo modelo ya no está en el Excel") : "") +
+    "</div>";
+  grupos.forEach(function(g) {
+    html += "<div class=\"cupos-hojas-fila\" role=\"group\" aria-label=\"" + escHtml(g.cultivo) + "\"><span class=\"cupos-cultivo-lbl\">" + escHtml(g.cultivo) + "</span>" +
+      g.hojas.map(function(h) {
+        var n = cuposDisponiblesDeHoja(h);
+        return chip(h.key, escHtml(h.nombre), n, h.terminado ? "terminado" : "", h.modelos.length + " modelo(s) de CP · " + n + " cupo(s) disponible(s)");
+      }).join("") + "</div>";
+  });
   bar.innerHTML = html;
+}
+
+// Cultivo de una hoja según su nombre (CULTIVO-EXPORTADORA-PUERTO). CEFO = cebada forrajera, TR = trigo.
+var CUPOS_CULTIVOS_ALIAS = [
+  { re: /^(cebada|cefo|cb\b)/, nombre: "Cebada" },
+  { re: /^(colza|canola)/, nombre: "Colza" },
+  { re: /^(trigo|tr\b)/, nombre: "Trigo" },
+  { re: /^(soja|sj\b)/, nombre: "Soja" },
+  { re: /^(maiz|mz\b)/, nombre: "Maíz" },
+  { re: /^(girasol|gi\b|gir\b)/, nombre: "Girasol" },
+  { re: /^sorgo/, nombre: "Sorgo" }
+];
+
+function cuposCultivoDeHoja(nombre) {
+  var n = normStr(cuposHojaBase(nombre));
+  for (var i = 0; i < CUPOS_CULTIVOS_ALIAS.length; i++) {
+    if (CUPOS_CULTIVOS_ALIAS[i].re.test(n)) return CUPOS_CULTIVOS_ALIAS[i].nombre;
+  }
+  var tok = cuposHojaBase(nombre).split(/[-\s]+/)[0] || "Otros";
+  return cuposCap(tok.toLowerCase());
+}
+
+// Hojas agrupadas por cultivo, en el orden en que aparecen en el Excel; las terminadas al final de su grupo
+function cuposHojasPorCultivo(hojas) {
+  var grupos = [];
+  var porNombre = {};
+  (hojas || []).forEach(function(h) {
+    var c = cuposCultivoDeHoja(h.nombre);
+    if (!porNombre[c]) { porNombre[c] = { cultivo: c, hojas: [] }; grupos.push(porNombre[c]); }
+    porNombre[c].hojas.push(h);
+  });
+  grupos.forEach(function(g) {
+    g.hojas = g.hojas.filter(function(h) { return !h.terminado; }).concat(g.hojas.filter(function(h) { return h.terminado; }));
+  });
+  return grupos;
+}
+
+/* ── Resumen: cupos disponibles por modelo y por día ── */
+var CUPOS_RESUMEN_DIAS = 7;
+var CUPOS_DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+function cuposRenderResumen() {
+  if (!CUPOS_STATE.listId) {
+    return "<div class=\"cupos-vacio\">El resumen se va a ver cuando exista la lista " + escHtml(CONFIG.cuposListName) + " en SharePoint.</div>";
+  }
+  var hoy = cuposHoyIso();
+  var dias = [];
+  for (var i = 0; i < CUPOS_RESUMEN_DIAS; i++) dias.push(cuposSumarDias(hoy, i));
+  var ultimo = dias[dias.length - 1];
+  var disp = CUPOS_STATE.items.filter(function(c) { return c.estado === "Disponible"; });
+  function bucket(c) {
+    if (!c.fecha) return "sinfecha";
+    if (c.fecha < hoy) return "atrasado";
+    if (c.fecha > ultimo) return "despues";
+    return c.fecha;
+  }
+  var modelosPorKey = {};
+  cuposTodosLosModelos().forEach(function(mo) { modelosPorKey[mo.key] = mo; });
+  var filas = {};
+  var hay = {};
+  disp.forEach(function(c) {
+    var f = filas[c.modeloKey] || (filas[c.modeloKey] = { key: c.modeloKey, mo: modelosPorKey[c.modeloKey] || null, hoja: c.hoja, nro: c.modelo, n: {}, cod: {}, total: 0 });
+    var b = bucket(c);
+    f.n[b] = (f.n[b] || 0) + 1;
+    (f.cod[b] = f.cod[b] || []).push(c.cupo + (c.campo ? " · " + c.campo : ""));
+    f.total++;
+    hay[b] = true;
+  });
+  var cols = [];
+  if (hay.atrasado) cols.push({ k: "atrasado", lbl: "Atrasados", sub: "fecha pasada", cls: "atr" });
+  dias.forEach(function(d, idx) {
+    var p = d.split("-");
+    var dow = new Date(+p[0], (+p[1]) - 1, +p[2]).getDay();
+    cols.push({ k: d, lbl: idx === 0 ? "Hoy" : idx === 1 ? "Mañana" : CUPOS_DIAS_SEMANA[dow], sub: p[2] + "/" + p[1], cls: idx === 0 ? "hoy" : (dow === 0 || dow === 6) ? "finde" : "" });
+  });
+  cols.push({ k: "despues", lbl: "Más adelante", sub: "desde " + cuposFmtFecha(cuposSumarDias(ultimo, 1)).slice(0, 5), cls: "" });
+  if (hay.sinfecha) cols.push({ k: "sinfecha", lbl: "Sin fecha", sub: "", cls: "atr" });
+
+  // Orden: cultivo → hoja → modelo, como en el Excel; al final, los cupos cuyo modelo ya no está en el Excel
+  var grupos = [];
+  cuposHojasPorCultivo((CUPOS_STATE.excel || {}).hojas || []).forEach(function(g) {
+    var fs = [];
+    g.hojas.forEach(function(h) { h.modelos.forEach(function(mo) { if (filas[mo.key]) fs.push(filas[mo.key]); }); });
+    if (fs.length) grupos.push({ nombre: g.cultivo, filas: fs });
+  });
+  var huerf = Object.keys(filas).filter(function(k) { return !filas[k].mo; }).map(function(k) { return filas[k]; });
+  if (huerf.length) grupos.push({ nombre: "Sin modelo en el Excel", filas: huerf });
+
+  function celda(n, col, codigos, fuerte) {
+    var cls = (col.cls && col.cls !== "atr") ? " class=\"" + col.cls + "\"" : "";
+    if (!n) return "<td" + cls + "><span class=\"cero\">·</span></td>";
+    var tip = codigos && codigos.length ? " title=\"" + escHtml(codigos.join("\n")) + "\"" : "";
+    return "<td" + cls + tip + ">" + (fuerte ? "<strong>" + n + "</strong>" : "<span class=\"n" + (col.cls === "atr" ? " atr" : "") + "\">" + n + "</span>") + "</td>";
+  }
+  function sumar(fs, k) { return fs.reduce(function(a, f) { return a + (f.n[k] || 0); }, 0); }
+
+  var nHoy = sumar(Object.keys(filas).map(function(k) { return filas[k]; }), hoy);
+  var nManana = sumar(Object.keys(filas).map(function(k) { return filas[k]; }), dias[1]);
+  var nSemana = disp.filter(function(c) { return c.fecha && c.fecha >= hoy && c.fecha <= ultimo; }).length;
+  var nAtr = disp.filter(function(c) { return c.fecha && c.fecha < hoy; }).length;
+  var html = "<div class=\"cupos-kpis\">" +
+    "<div class=\"cupos-kpi\"><div class=\"v\">" + nHoy + "</div><div class=\"l\">Disponibles hoy</div></div>" +
+    "<div class=\"cupos-kpi\"><div class=\"v\">" + nManana + "</div><div class=\"l\">Mañana</div></div>" +
+    "<div class=\"cupos-kpi\"><div class=\"v\">" + nSemana + "</div><div class=\"l\">Próximos " + CUPOS_RESUMEN_DIAS + " días</div></div>" +
+    "<div class=\"cupos-kpi\"><div class=\"v\">" + disp.length + "</div><div class=\"l\">Total disponibles</div></div>" +
+    (nAtr ? "<div class=\"cupos-kpi warn\" title=\"Cupos Disponibles con fecha pasada: si ya no sirven, pasalos a Vencido\"><div class=\"v\">" + nAtr + "</div><div class=\"l\">Con fecha pasada</div></div>" : "") +
+  "</div>";
+  if (!disp.length) {
+    return html + "<div class=\"cupos-vacio\">No hay cupos disponibles cargados.</div>";
+  }
+  html += "<div class=\"card\" style=\"padding:0;overflow:hidden;\"><div class=\"table-wrapper\" style=\"margin:0;\"><table class=\"cupos-resumen\"><thead><tr><th class=\"mod\">Hoja · modelo de CP</th>" +
+    cols.map(function(c) { return "<th class=\"" + (c.cls === "hoy" ? "hoy" : "") + "\">" + escHtml(c.lbl) + (c.sub ? "<span class=\"sub\">" + escHtml(c.sub) + "</span>" : "") + "</th>"; }).join("") +
+    "<th>Total</th></tr></thead><tbody>";
+  grupos.forEach(function(g) {
+    html += "<tr class=\"grupo\"><td class=\"mod\">" + escHtml(g.nombre) + "</td>" +
+      cols.map(function(c) { return celda(sumar(g.filas, c.k), c, null, true); }).join("") +
+      "<td class=\"tot\">" + g.filas.reduce(function(a, f) { return a + f.total; }, 0) + "</td></tr>";
+    g.filas.forEach(function(f) {
+      var nombre = f.mo ? f.mo.hojaNombre.replace(/\s*\(terminad[oa]\)\s*/i, "") + " · Modelo " + f.nro : (f.hoja || "Sin hoja") + " · Modelo " + f.nro;
+      var sub = f.mo ? cuposModeloResumen(f.mo) : "Ya no está en el Excel";
+      html += "<tr><td class=\"mod\"><button type=\"button\" class=\"cupos-res-link\" data-ir-modelo=\"" + escHtml(f.mo ? f.key : "__huerfanos__") + "\">" + escHtml(nombre) + "</button>" +
+        "<span class=\"cupos-res-sub\">" + escHtml(sub) + "</span></td>" +
+        cols.map(function(c) { return celda(f.n[c.k] || 0, c, f.cod[c.k], false); }).join("") +
+        "<td class=\"tot\">" + f.total + "</td></tr>";
+    });
+  });
+  var todas = Object.keys(filas).map(function(k) { return filas[k]; });
+  html += "</tbody><tfoot><tr><td class=\"mod\">Total</td>" +
+    cols.map(function(c) { return celda(sumar(todas, c.k), c, null, true); }).join("") +
+    "<td class=\"tot\">" + disp.length + "</td></tr></tfoot></table></div></div>" +
+    "<div style=\"font-size:11px;color:var(--gray);margin-top:6px;\">Solo cupos en estado Disponible. Pasá el mouse sobre un número para ver los códigos; tocá un modelo para ir a sus cupos.</div>";
+  return html;
+}
+
+function cuposIrAModelo(key) {
+  if (key === "__huerfanos__") {
+    CUPOS_STATE.hojaSel = "__huerfanos__";
+    cuposRenderHojasBar();
+    cuposRenderHoja();
+    return;
+  }
+  var mo = cuposModeloPorKey(key);
+  if (!mo) return;
+  CUPOS_STATE.hojaSel = cuposHojaKey(mo.hoja);
+  cuposRenderHojasBar();
+  cuposRenderHoja();
+  var cards = document.querySelectorAll("#cuposHojaContainer .cupos-modelo");
+  for (var i = 0; i < cards.length; i++) {
+    if (cards[i].getAttribute("data-modelo") === key) {
+      var card = cards[i];
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("flash");
+      void card.offsetWidth;
+      card.classList.add("flash");
+      break;
+    }
+  }
 }
 
 function cuposRenderHoja() {
@@ -13302,6 +13602,12 @@ function cuposRenderHoja() {
     cont.innerHTML = CUPOS_STATE.excelError
       ? "<div class=\"empty-state\">No se pudieron leer los modelos de CP del Excel.</div>"
       : "<div class=\"loading-pedidos\">Cargando modelos de CP...</div>";
+    return;
+  }
+  var filtrosBar = document.getElementById("cuposFiltrosBar");
+  if (filtrosBar) filtrosBar.style.display = CUPOS_STATE.hojaSel === "__resumen__" ? "none" : "";
+  if (CUPOS_STATE.hojaSel === "__resumen__") {
+    cont.innerHTML = cuposRenderResumen();
     return;
   }
   if (CUPOS_STATE.hojaSel === "__huerfanos__") {
@@ -13332,7 +13638,11 @@ function cuposRenderModeloCard(mo) {
   return "<div class=\"card cupos-modelo\" data-modelo=\"" + escHtml(mo.key) + "\">" +
     "<div class=\"cupos-modelo-head\"><div class=\"cupos-modelo-tit\">" + titulo + "</div>" +
       "<span class=\"cupos-pill " + (disp ? "est-disponible" : "est-vencido") + "\" data-disp-pill=\"" + escHtml(mo.key) + "\">" + cuposTextoDisponibles(disp) + "</span></div>" +
-    "<div class=\"cupos-modelo-body\"><div>" + cuposRenderCpTable(mo) + "</div><div>" + cuposRenderListaCupos(mo, items) + "</div></div>" +
+    "<div class=\"cupos-modelo-body\">" +
+      "<section class=\"cupos-panel cupos-panel-cp\" aria-label=\"Modelo de Carta de Porte\"><div class=\"cupos-panel-head\"><span>📄 Modelo de Carta de Porte</span></div>" +
+        "<div class=\"cupos-panel-body\">" + cuposRenderCpTable(mo) + "</div></section>" +
+      "<section class=\"cupos-panel cupos-panel-cupos\" aria-label=\"Cupos\">" + cuposRenderListaCupos(mo, items) + "</section>" +
+    "</div>" +
   "</div>";
 }
 
@@ -13376,9 +13686,10 @@ function cuposRenderListaCupos(mo, items) {
   var puede = cuposPuedeEditar() && Boolean(CUPOS_STATE.listId);
   var lista = cuposFiltrarItems(items);
   var ocultos = items.length - lista.length;
-  var html = "<div class=\"cupos-lista-head\"><strong>Cupos (" + items.length + ")</strong>" +
+  var head = "<div class=\"cupos-panel-head\"><span>🎫 Cupos (" + items.length + ")</span>" +
     (puede ? "<button type=\"button\" class=\"btn btn-green\" style=\"padding:5px 10px;font-size:11.5px;\" data-cupos-act=\"toggle-add\" data-modelo=\"" + escHtml(mo.key) + "\">+ Agregar cupos</button>" : "") +
     "</div>";
+  var html = "";
   if (puede) html += cuposRenderAddForm(mo);
   if (!CUPOS_STATE.listId) {
     html += "<div class=\"cupos-vacio\">Los cupos se van a ver acá cuando exista la lista " + escHtml(CONFIG.cuposListName) + " en SharePoint.</div>";
@@ -13390,7 +13701,7 @@ function cuposRenderListaCupos(mo, items) {
     html += cuposRenderTablaCupos(lista, false);
     if (ocultos) html += "<div style=\"font-size:11px;color:var(--gray);margin-top:4px;\">" + ocultos + " cupo(s) más ocultos por el filtro.</div>";
   }
-  return html;
+  return head + "<div class=\"cupos-panel-body\">" + html + "</div>";
 }
 
 function cuposEstadoOptions(actual, conVacio) {
@@ -13406,9 +13717,13 @@ function cuposRenderTablaCupos(lista, conModelo) {
   var puede = cuposPuedeEditar() && Boolean(CUPOS_STATE.listId);
   var borrar = cuposPuedeEliminar() && Boolean(CUPOS_STATE.listId);
   var hoy = cuposHoyIso();
+  // Las columnas opcionales sin ningún dato en esta tabla no se muestran (se cargan con «Editar»)
+  var ver = {};
+  ["campo", "auxiliar", "cpe", "obs"].forEach(function(k) { ver[k] = lista.some(function(c) { return Boolean(c[k]); }); });
   var html = "<div class=\"table-wrapper\"><table class=\"cupos-table\"><thead><tr>" +
     (conModelo ? "<th>Hoja / modelo</th>" : "") +
-    "<th>Fecha</th><th>Cupo</th><th>Campo</th><th>Estado</th><th>Auxiliar</th><th>CPE</th><th>Obs.</th><th></th></tr></thead><tbody>";
+    "<th>Fecha</th><th>Cupo</th>" + (ver.campo ? "<th>Campo</th>" : "") + "<th>Estado</th>" + (ver.auxiliar ? "<th>Auxiliar</th>" : "") +
+    (ver.cpe ? "<th>CPE</th>" : "") + (ver.obs ? "<th>Obs.</th>" : "") + "<th></th></tr></thead><tbody>";
   lista.forEach(function(c) {
     var estado = puede
       ? "<select class=\"cupos-estado-sel est-" + cuposEstadoClase(c.estado) + "\" data-cupos-estado=\"" + escHtml(c.spId) + "\" aria-label=\"Estado del cupo " + escHtml(c.cupo) + "\">" + cuposEstadoOptions(c.estado, true) + "</select>"
@@ -13418,11 +13733,11 @@ function cuposRenderTablaCupos(lista, conModelo) {
       (conModelo ? "<td>" + escHtml(c.hoja || "—") + " · M" + c.modelo + "</td>" : "") +
       "<td style=\"white-space:nowrap;\">" + escHtml(cuposFmtFecha(c.fecha)) + pasada + "</td>" +
       "<td class=\"cod\">" + escHtml(c.cupo) + "</td>" +
-      "<td>" + escHtml(c.campo || "") + "</td>" +
+      (ver.campo ? "<td>" + escHtml(c.campo || "") + "</td>" : "") +
       "<td>" + estado + "</td>" +
-      "<td>" + escHtml(c.auxiliar || "") + "</td>" +
-      "<td class=\"cod\" style=\"font-weight:400;\">" + escHtml(c.cpe || "") + "</td>" +
-      "<td class=\"obs\">" + escHtml(c.obs || "") + "</td>" +
+      (ver.auxiliar ? "<td>" + escHtml(c.auxiliar || "") + "</td>" : "") +
+      (ver.cpe ? "<td class=\"cod\" style=\"font-weight:400;\">" + escHtml(c.cpe || "") + "</td>" : "") +
+      (ver.obs ? "<td class=\"obs\">" + escHtml(c.obs || "") + "</td>" : "") +
       "<td class=\"acc\">" +
         (puede ? "<button type=\"button\" class=\"btn btn-edit\" data-cupos-act=\"edit\" data-sp=\"" + escHtml(c.spId) + "\">Editar</button>" : "") +
         (borrar ? " <button type=\"button\" class=\"btn btn-danger\" data-cupos-act=\"del\" data-sp=\"" + escHtml(c.spId) + "\" title=\"Eliminar cupo\" aria-label=\"Eliminar cupo " + escHtml(c.cupo) + "\">✕</button>" : "") +
@@ -13493,6 +13808,8 @@ function cuposBindUiOnce() {
   var cont = document.getElementById("cuposHojaContainer");
   if (cont) {
     cont.addEventListener("click", function(e) {
+      var ir = e.target.closest("[data-ir-modelo]");
+      if (ir) { cuposIrAModelo(ir.getAttribute("data-ir-modelo")); return; }
       var btn = e.target.closest("[data-cupos-act]");
       if (!btn) return;
       var act = btn.getAttribute("data-cupos-act");
@@ -13868,9 +14185,11 @@ async function abrirModalAlborCupos() {
     var conDisp = hojas.filter(function(h) { return cuposDisponiblesDeHoja(h) > 0; })[0];
     pref = (conDisp || hojas[0] || {}).key || "";
   }
-  sel.innerHTML = hojas.map(function(h) {
-    var n = cuposDisponiblesDeHoja(h);
-    return "<option value=\"" + escHtml(h.key) + "\">" + escHtml(h.nombre + " (" + n + " disponible" + (n === 1 ? "" : "s") + ")") + "</option>";
+  sel.innerHTML = cuposHojasPorCultivo(hojas).map(function(g) {
+    return "<optgroup label=\"" + escHtml(g.cultivo) + "\">" + g.hojas.map(function(h) {
+      var n = cuposDisponiblesDeHoja(h);
+      return "<option value=\"" + escHtml(h.key) + "\">" + escHtml(h.nombre + " (" + n + " disponible" + (n === 1 ? "" : "s") + ")") + "</option>";
+    }).join("") + "</optgroup>";
   }).join("");
   sel.value = pref;
   renderAlborCuposModal();
