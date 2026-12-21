@@ -577,7 +577,6 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .cupos-hoja-chip { border: 1.5px solid var(--border); background: #fff; border-radius: 20px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; color: #333; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
 .cupos-hoja-chip:hover { border-color: var(--yellow-dark); }
 .cupos-hoja-chip.active { background: var(--dark); color: var(--yellow); border-color: var(--dark); }
-.cupos-hoja-chip.terminado { opacity: .6; font-weight: 600; }
 .cupos-hoja-chip .cnt { background: #e3f4e8; color: #1b6e3a; border-radius: 10px; padding: 0 7px; font-size: 11px; line-height: 18px; }
 .cupos-hoja-chip.active .cnt { background: var(--yellow); color: var(--dark); }
 .cupos-hoja-chip .cnt.cero { background: #eee; color: #777; }
@@ -12484,7 +12483,7 @@ function cuposCodigoKey(v) {
   return cuposNormCodigo(v).toUpperCase();
 }
 
-// "CEFO-BUNGE " y "TR-ALEA-QQ (terminado)" → clave estable de la hoja (sin espacios sobrantes ni "(terminado)")
+// Nombre de hoja limpio y estable: sin espacios sobrantes ni anotaciones como "(terminado)", que no se muestran
 function cuposHojaBase(nombre) {
   return String(nombre || "").replace(/\(\s*terminad[oa]\s*\)/ig, "").replace(/\s+/g, " ").trim();
 }
@@ -12516,18 +12515,16 @@ function cuposParseWorkbook(wb) {
     }
     var modelos = cuposParseModelos(m);
     if (!modelos.length) return;
-    var nombre = String(name).replace(/\s+/g, " ").trim();
-    var base = cuposHojaBase(nombre);
+    var base = cuposHojaBase(name);
     modelos.forEach(function(mo) {
       mo.hoja = base;
-      mo.hojaNombre = nombre;
+      mo.hojaNombre = base;
       mo.key = cuposModeloKey(base, mo.nro);
     });
     hojas.push({
-      nombre: nombre,
+      nombre: base,
       base: base,
       key: cuposHojaKey(base),
-      terminado: /\(\s*terminad[oa]\s*\)/i.test(nombre),
       modelos: modelos
     });
   });
@@ -13448,7 +13445,7 @@ function cuposRenderHojasBar() {
     html += "<div class=\"cupos-hojas-fila\" role=\"group\" aria-label=\"" + escHtml(g.cultivo) + "\"><span class=\"cupos-cultivo-lbl\">" + escHtml(g.cultivo) + "</span>" +
       g.hojas.map(function(h) {
         var n = cuposDisponiblesDeHoja(h);
-        return chip(h.key, escHtml(h.nombre), n, h.terminado ? "terminado" : "", h.modelos.length + " modelo(s) de CP · " + n + " cupo(s) disponible(s)");
+        return chip(h.key, escHtml(h.nombre), n, "", h.modelos.length + " modelo(s) de CP · " + n + " cupo(s) disponible(s)");
       }).join("") + "</div>";
   });
   bar.innerHTML = html;
@@ -13474,7 +13471,7 @@ function cuposCultivoDeHoja(nombre) {
   return cuposCap(tok.toLowerCase());
 }
 
-// Hojas agrupadas por cultivo, en el orden en que aparecen en el Excel; las terminadas al final de su grupo
+// Hojas agrupadas por cultivo, en el orden en que aparecen en el Excel
 function cuposHojasPorCultivo(hojas) {
   var grupos = [];
   var porNombre = {};
@@ -13482,9 +13479,6 @@ function cuposHojasPorCultivo(hojas) {
     var c = cuposCultivoDeHoja(h.nombre);
     if (!porNombre[c]) { porNombre[c] = { cultivo: c, hojas: [] }; grupos.push(porNombre[c]); }
     porNombre[c].hojas.push(h);
-  });
-  grupos.forEach(function(g) {
-    g.hojas = g.hojas.filter(function(h) { return !h.terminado; }).concat(g.hojas.filter(function(h) { return h.terminado; }));
   });
   return grupos;
 }
@@ -13570,7 +13564,7 @@ function cuposRenderResumen() {
       cols.map(function(c) { return celda(sumar(g.filas, c.k), c, null, true); }).join("") +
       "<td class=\"tot\">" + g.filas.reduce(function(a, f) { return a + f.total; }, 0) + "</td></tr>";
     g.filas.forEach(function(f) {
-      var nombre = f.mo ? f.mo.hojaNombre.replace(/\s*\(terminad[oa]\)\s*/i, "") + " · Modelo " + f.nro : (f.hoja || "Sin hoja") + " · Modelo " + f.nro;
+      var nombre = f.mo ? f.mo.hojaNombre + " · Modelo " + f.nro : (f.hoja || "Sin hoja") + " · Modelo " + f.nro;
       var sub = f.mo ? cuposModeloResumen(f.mo) : "Ya no está en el Excel";
       html += "<tr><td class=\"mod\"><button type=\"button\" class=\"cupos-res-link\" data-ir-modelo=\"" + escHtml(f.mo ? f.key : "__huerfanos__") + "\">" + escHtml(nombre) + "</button>" +
         "<span class=\"cupos-res-sub\">" + escHtml(sub) + "</span></td>" +
@@ -13640,8 +13634,7 @@ function cuposRenderHoja() {
     cont.innerHTML = "<div class=\"empty-state\">El Excel no tiene hojas con modelos de CP.</div>";
     return;
   }
-  cont.innerHTML = (hoja.terminado ? "<div class=\"cupos-alert warn\">Esta hoja está marcada como <strong>terminada</strong> en el Excel.</div>" : "") +
-    hoja.modelos.map(cuposRenderModeloCard).join("");
+  cont.innerHTML = hoja.modelos.map(cuposRenderModeloCard).join("");
 }
 
 function cuposRenderModeloCard(mo) {
@@ -14102,7 +14095,6 @@ async function cuposAbrirMigracion() {
   var vistos = {};
   var cands = [];
   CUPOS_STATE.excel.hojas.forEach(function(h) {
-    if (h.terminado) return;
     h.modelos.forEach(function(mo) {
       mo.cupos.forEach(function(cu) {
         if (!cuposExcelEsDisponible(cu, hoy)) return;
@@ -14196,7 +14188,7 @@ async function abrirModalAlborCupos() {
     cont.innerHTML = "<div class=\"cupos-alert error\">" + escHtml(cuposCap(CUPOS_STATE.excelError || "no se pudo leer el Excel de cupos")) + "</div>";
     return;
   }
-  var hojas = CUPOS_STATE.excel.hojas.filter(function(h) { return !h.terminado; });
+  var hojas = CUPOS_STATE.excel.hojas;
   var pref = ALBOR_STATE.cupoModelo ? cuposHojaKey(ALBOR_STATE.cupoModelo.hoja) : sel.value;
   if (!hojas.some(function(h) { return h.key === pref; })) {
     var conDisp = hojas.filter(function(h) { return cuposDisponiblesDeHoja(h) > 0; })[0];
