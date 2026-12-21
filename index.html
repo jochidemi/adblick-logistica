@@ -304,6 +304,17 @@ details.group-block:not([open])::details-content {
 /* LLEGADA Y CARGA DEL CAMIÓN ASIGNADO */
 .th-evento, .td-evento { border-left: 2px solid #e6e6e6; }
 .td-evento { min-width: 190px; text-align: left; }
+/* Columnas fijas a la derecha (Llegada / Carga / CP y Acciones): quedan siempre a la vista
+   aunque la tabla sea más ancha que la pantalla; el resto de las columnas se desplaza por debajo. */
+.pedidos-table .col-sticky { position: sticky; z-index: 2; background: var(--white); }
+.pedidos-table th.col-sticky { background: var(--dark); z-index: 3; }
+.pedidos-table tr:hover td.col-sticky { background: #fffbe8; }
+.pedidos-table .col-sticky.sticky-r0 { right: 0; }
+.pedidos-table .col-sticky.sticky-r-acc { right: 96px; }
+.pedidos-table .th-evento.col-sticky, .pedidos-table .td-evento.col-sticky { border-left: none; box-shadow: inset 2px 0 0 #e6e6e6, -8px 0 10px -8px rgba(0,0,0,0.35); }
+.pedidos-table .col-acc { width: 96px; min-width: 96px; max-width: 96px; box-sizing: border-box; }
+.acc-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.acc-btns .btn { padding: 4px 8px; font-size: 11px; margin: 0; }
 .evt-box { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
 .evt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .evt-badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
@@ -5666,8 +5677,9 @@ function buildAsignacionesTableHtml(rows, isLogistica, opts) {
   if (isLogistica) html += "<th>Pedido por</th>";
   html += "<th style=\"text-align:left;\">Comentarios</th>";
   html += "<th>Orden de carga</th>";
-  html += "<th class=\"th-evento\" style=\"text-align:left;\">" + (esOperador ? "Llegada, carga y CP" : "Llegada / Carga / CP") + "</th>";
-  if (isLogistica) html += "<th>Acciones</th>";
+  var stickyEvt = " col-sticky " + (isLogistica ? "sticky-r-acc" : "sticky-r0");
+  html += "<th class=\"th-evento" + stickyEvt + "\" style=\"text-align:left;\">" + (esOperador ? "Llegada, carga y CP" : "Llegada / Carga / CP") + "</th>";
+  if (isLogistica) html += "<th class=\"col-sticky sticky-r0 col-acc\">Acciones</th>";
   html += "</tr></thead><tbody>";
 
   rows.forEach(function(a) {
@@ -5697,12 +5709,12 @@ function buildAsignacionesTableHtml(rows, isLogistica, opts) {
     if (isLogistica) html += "<td style=\"font-size:11.5px;color:#555;\">" + escHtml(a.usuarioPedido || "-") + "</td>";
     html += "<td style=\"text-align:left;font-size:11.5px;color:#555;max-width:200px;\">" + escHtml(a.comentarios || "-") + "</td>";
     html += "<td class=\"td-orden\">" + buildOrdenCeldaHtml(a, isLogistica) + "</td>";
-    html += "<td class=\"td-evento\">" + buildEventosAsignacionHtml(a, esOperador) + "</td>";
+    html += "<td class=\"td-evento" + stickyEvt + "\">" + buildEventosAsignacionHtml(a, esOperador) + "</td>";
     if (isLogistica) {
-      html += "<td style=\"white-space:nowrap;\">" +
-              "<button class=\"btn btn-edit\" style=\"padding:4px 9px;font-size:11px;margin-right:4px;\" onclick=\"abrirEdicionAsignacion('" + escHtml(a.spId) + "')\">Editar</button>" +
-              "<button class=\"btn btn-danger\" style=\"padding:4px 9px;font-size:11px;\" onclick=\"eliminarAsignacion('" + escHtml(a.spId) + "')\">Eliminar</button>" +
-              "</td>";
+      html += "<td class=\"col-sticky sticky-r0 col-acc\"><div class=\"acc-btns\">" +
+              "<button class=\"btn btn-edit\" onclick=\"abrirEdicionAsignacion('" + escHtml(a.spId) + "')\">Editar</button>" +
+              "<button class=\"btn btn-danger\" onclick=\"eliminarAsignacion('" + escHtml(a.spId) + "')\">Eliminar</button>" +
+              "</div></td>";
     }
     html += "</tr>";
   });
