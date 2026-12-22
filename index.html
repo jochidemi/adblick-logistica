@@ -2199,6 +2199,10 @@ dialog.ocv-dialog::backdrop {
             <label for="asigAcoplado">Patente Acoplado</label>
             <input type="text" id="asigAcoplado" placeholder="AB 456 EF" style="text-transform:uppercase;">
           </div>
+          <div class="field" style="flex:1;min-width:160px;">
+            <label for="asigAcoplado2">2.º Acoplado (bitren, opcional)</label>
+            <input type="text" id="asigAcoplado2" placeholder="Solo si es bitren" autocomplete="off" style="text-transform:uppercase;">
+          </div>
         </div>
       </div>
 
@@ -5056,6 +5060,8 @@ var ASIG_DESIRED_COLS = [
   { name: "CUITChofer", multiline: false },
   { name: "Patente", multiline: false },
   { name: "Acoplado", multiline: false },
+  // Segundo acoplado: sólo bitrenes (opcional)
+  { name: "Acoplado2", multiline: false },
   { name: "Horario", multiline: false },
   { name: "Locacion", multiline: false },
   { name: "Tara", multiline: false },
@@ -5226,6 +5232,13 @@ function parseAsignacionSpItem(item, sourceListId) {
     rawCom = rawCom.replace(/\s*\[CUIT_CHOFER:[^\]]+\]/g, "").trim();
   }
 
+  var acoplado2InCom = "";
+  var mAcop2 = rawCom.match(/\[ACOPLADO_2:([^\]]+)\]/);
+  if (mAcop2) {
+    acoplado2InCom = String(mAcop2[1] || "").trim();
+    rawCom = rawCom.replace(/\s*\[ACOPLADO_2:[^\]]+\]/g, "").trim();
+  }
+
   function pick(colName, jsonKey) {
     var v = getAsigField(f, colName);
     if (v) return v;
@@ -5255,6 +5268,7 @@ function parseAsignacionSpItem(item, sourceListId) {
     cuitChofer: pick("CUITChofer", "cuitChofer") || cuitChoferInCom,
     patente: pick("Patente", "patente"),
     acoplado: pick("Acoplado", "acoplado"),
+    acoplado2: pick("Acoplado2", "acoplado2") || acoplado2InCom,
     horario: pick("Horario", "horario"),
     locacion: pick("Locacion", "locacion"),
     tara: pick("Tara", "tara"),
@@ -5282,7 +5296,7 @@ function parseEventoAsignacion(raw) {
 var ASIG_JSON_A_COLUMNA = {
   pedidoId: "PedidoId", usuarioPedido: "UsuarioPedido", fecha: "Fecha", campo: "Campo", zona: "Zona",
   cultivo: "Cultivo", lote: "Lote", transportista: "Transportista", cuit: "CUIT", chofer: "Chofer",
-  cuitChofer: "CUITChofer", patente: "Patente", acoplado: "Acoplado", horario: "Horario", locacion: "Locacion",
+  cuitChofer: "CUITChofer", patente: "Patente", acoplado: "Acoplado", acoplado2: "Acoplado2", horario: "Horario", locacion: "Locacion",
   tara: "Tara", comentarios: "Comentarios", asignadoPor: "AsignadoPor", fechaAsignacion: "FechaAsignacion"
 };
 function buildAsigJsonCompacto(asigObj) {
@@ -5312,6 +5326,7 @@ function buildAsignacionSpFields(asigObj, isFallbackPedidosList) {
     cuitChofer: asigObj.cuitChofer || "",
     patente: asigObj.patente || "",
     acoplado: asigObj.acoplado || "",
+    acoplado2: asigObj.acoplado2 || "",
     horario: asigObj.horario || "",
     locacion: asigObj.locacion || "",
     tara: asigObj.tara || "",
@@ -5355,6 +5370,7 @@ function buildAsignacionSpFields(asigObj, isFallbackPedidosList) {
     CUITChofer: asigObj.cuitChofer || "",
     Patente: asigObj.patente || "",
     Acoplado: asigObj.acoplado || "",
+    Acoplado2: asigObj.acoplado2 || "",
     Horario: asigObj.horario || "",
     Locacion: asigObj.locacion || "",
     Tara: asigObj.tara || "",
@@ -5403,6 +5419,12 @@ function buildAsignacionSpFields(asigObj, isFallbackPedidosList) {
     var comColFallback = SP_COLS.asigColMap["comentarios"];
     var baseCom = fields[comColFallback] || asigObj.comentarios || "";
     fields[comColFallback] = (baseCom ? (baseCom + " ") : "") + "[CUIT_CHOFER:" + asigObj.cuitChofer + "]";
+  }
+  // Mismo respaldo para el 2.º acoplado si la lista todavía no tiene su columna ni entró en DatosJSON
+  if (hasKnownCols && (hasCoreCols || hasJsonCol) && asigObj.acoplado2 && !SP_COLS.asigColMap["acoplado2"] && !wroteJsonCol && hasComCol) {
+    var comColAcop2 = SP_COLS.asigColMap["comentarios"];
+    var baseComAcop2 = fields[comColAcop2] || "";
+    fields[comColAcop2] = (baseComAcop2 ? (baseComAcop2 + " ") : "") + "[ACOPLADO_2:" + asigObj.acoplado2 + "]";
   }
 
   return { fields: fields, jsonStr: jsonStr };
@@ -5594,6 +5616,17 @@ function asigOrigenesExtraTxt(a) {
   return (a.origenesExtra || []).map(function(o) { return [o.campo, o.lote, o.zona].join(" "); }).join(" ");
 }
 
+// Patentes de los acoplados de un camión (el segundo sólo existe en bitrenes)
+function acopladosDe(a) {
+  return [a.acoplado, a.acoplado2].filter(Boolean);
+}
+
+function acopladosHtml(a) {
+  return acopladosDe(a).map(function(p) {
+    return "<span class=\"mono-tag\">" + escHtml(p) + "</span>";
+  }).join("<br>") || "-";
+}
+
 function getAsignacionesFiltradasOperador() {
   var targetOp = getTargetOperador();
   var misPedidosIds = {};
@@ -5628,7 +5661,7 @@ function getAsignacionesFiltradasOperador() {
     if (fCultivo && a.cultivo !== fCultivo) return false;
     if (fFecha && a.fecha !== fFecha) return false;
     if (fTexto) {
-      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
+      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.acoplado2, a.horario, a.locacion, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
     }
     return true;
@@ -5648,7 +5681,7 @@ function getAsignacionesFiltradasLogistica() {
     if (fZona && a.zona !== fZona && !(a.origenesExtra || []).some(function(o) { return o.zona === fZona; })) return false;
     if (fFecha && a.fecha !== fFecha) return false;
     if (fTexto) {
-      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.horario, a.locacion, a.usuarioPedido, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
+      var blob = normStr([a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.acoplado2, a.horario, a.locacion, a.usuarioPedido, a.comentarios, asigOrigenesExtraTxt(a)].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
     }
     return true;
@@ -5702,7 +5735,7 @@ function buildAsignacionesTableHtml(rows, isLogistica, opts) {
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.chofer || "-") + "</td>";
     if (!esOperador) html += "<td>" + (a.cuitChofer ? "<span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "-") + "</td>";
     html += "<td>" + (a.patente ? "<span class=\"mono-tag\">" + escHtml(a.patente) + "</span>" : "-") + "</td>";
-    html += "<td>" + (a.acoplado ? "<span class=\"mono-tag\">" + escHtml(a.acoplado) + "</span>" : "-") + "</td>";
+    html += "<td>" + acopladosHtml(a) + "</td>";
     html += "<td style=\"font-size:11.5px;\">" + horLoc + "</td>";
     html += "<td>" + escHtml(a.tara || "-") + "</td>";
     if (isLogistica) html += "<td style=\"font-size:11.5px;color:#555;\">" + escHtml(a.usuarioPedido || "-") + "</td>";
@@ -6320,6 +6353,7 @@ function limpiarInputsTransporteModal() {
   document.getElementById("asigCuitChofer").value = "";
   document.getElementById("asigPatente").value = "";
   document.getElementById("asigAcoplado").value = "";
+  document.getElementById("asigAcoplado2").value = "";
   document.getElementById("asigHorario").value = "";
   document.getElementById("asigLocacion").value = "";
   document.getElementById("asigTara").value = "";
@@ -6378,6 +6412,7 @@ function abrirEdicionAsignacion(spId) {
   document.getElementById("asigCuitChofer").value = asig.cuitChofer || "";
   document.getElementById("asigPatente").value = asig.patente || "";
   document.getElementById("asigAcoplado").value = asig.acoplado || "";
+  document.getElementById("asigAcoplado2").value = asig.acoplado2 || "";
   document.getElementById("asigHorario").value = asig.horario || "";
   document.getElementById("asigLocacion").value = asig.locacion || "";
   document.getElementById("asigTara").value = asig.tara || "";
@@ -6425,6 +6460,7 @@ async function guardarAsignacion() {
       cuitChofer: document.getElementById("asigCuitChofer").value.trim(),
       patente: document.getElementById("asigPatente").value.trim().toUpperCase(),
       acoplado: document.getElementById("asigAcoplado").value.trim().toUpperCase(),
+      acoplado2: document.getElementById("asigAcoplado2").value.trim().toUpperCase(),
       horario: document.getElementById("asigHorario").value.trim(),
       locacion: document.getElementById("asigLocacion").value.trim(),
       tara: document.getElementById("asigTara").value.trim(),
@@ -6477,7 +6513,7 @@ async function sincronizarOrdenTrasGuardar(asigId, antes) {
 
 // Campos que, si cambian, dejan desactualizada una OCV ya emitida
 var ASIG_CAMPOS_COMPARABLES = ["fecha", "campo", "zona", "cultivo", "lote", "usuarioPedido", "transportista", "cuit",
-  "chofer", "cuitChofer", "patente", "acoplado", "horario", "locacion", "tara", "comentarios"];
+  "chofer", "cuitChofer", "patente", "acoplado", "acoplado2", "horario", "locacion", "tara", "comentarios"];
 
 function asignacionCambio(antes, despues) {
   return ASIG_CAMPOS_COMPARABLES.some(function(k) {
@@ -7432,7 +7468,7 @@ async function quitarCpEmitida() {
 // ═══════════════════════════════════════════════════════════════════════════
 var ORDEN_CAMPOS_HISTORIAL = {
   transportista: "Transportista", cuit: "CUIT transp.", chofer: "Chofer", cuitChofer: "CUIT chofer",
-  patente: "Patente", acoplado: "Acoplado", fecha: "Fecha", campo: "Campo", lote: "Lote", cultivo: "Cultivo",
+  patente: "Patente", acoplado: "Acoplado", acoplado2: "2.º acoplado", fecha: "Fecha", campo: "Campo", lote: "Lote", cultivo: "Cultivo",
   horario: "Horario", locacion: "Locación", tara: "Tara", comentarios: "Comentarios", usuarioPedido: "Pedido por"
 };
 
@@ -7746,7 +7782,7 @@ async function exportarAsignacionesExcel(modo) {
   }
   var cols = [
     "Fecha", "Transportista", "CUIT Transportista", "Campo", "Zona",
-    "Cultivo", "Lote", "También carga en", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado",
+    "Cultivo", "Lote", "También carga en", "Chofer", "CUIT Chofer", "Patente Camión", "Patente Acoplado", "Patente 2.º Acoplado",
     "Horario", "Locación", "Tara", "Pedido por (Operador)", "Comentarios", "Asignado por",
     "Llegada", "Lote informado al llegar", "Carga confirmada", "Kg netos estimados campo", "Origen real (campo / lote / kg)", "Obs. carga",
     "CP emitida", "Origen declarado en la CP", "N° CP", "CP difiere del origen real"
@@ -7766,6 +7802,7 @@ async function exportarAsignacionesExcel(modo) {
       a.cuitChofer || "",
       a.patente || "",
       a.acoplado || "",
+      a.acoplado2 || "",
       a.horario || "",
       a.locacion || "",
       a.tara || "",
@@ -7830,7 +7867,7 @@ async function exportarAsignacionesPDF(modo) {
         a.chofer || "-",
         a.cuitChofer || "-",
         a.patente || "-",
-        a.acoplado || "-",
+        acopladosDe(a).join("\n") || "-",
         [a.horario, a.locacion].filter(Boolean).join(" · ") || "-",
         a.tara || "-",
         a.comentarios || ""
@@ -7932,6 +7969,7 @@ function cloneAsignacionSnapshot(a) {
     cuitChofer: String(a.cuitChofer || ""),
     patente: String(a.patente || ""),
     acoplado: String(a.acoplado || ""),
+    acoplado2: String(a.acoplado2 || ""),
     horario: String(a.horario || ""),
     locacion: String(a.locacion || ""),
     tara: String(a.tara || ""),
@@ -8817,7 +8855,7 @@ function renderDialogEmitirOcvPreview() {
 
   items.forEach(function(a) {
     var cultLote = [a.cultivo, a.lote ? ("Lote " + a.lote) : ""].filter(Boolean).join(" · ") || "-";
-    var patAcop = [a.patente, a.acoplado].filter(Boolean).join(" / ") || "-";
+    var patAcop = [a.patente].concat(acopladosDe(a)).filter(Boolean).join(" / ") || "-";
     var horLoc = [a.horario, a.locacion].filter(Boolean).join(" · ") || "-";
     html += "<tr>";
     html += "<td style=\"white-space:nowrap;text-align:left;font-weight:600;\">" + escHtml(fmtDateExcel(a.fecha) || "-") + "</td>";
@@ -9100,7 +9138,7 @@ function buildOcvSnapshotTableHtml(asigs) {
     html += "<td style=\"text-align:left;font-weight:600;\">" + escHtml(a.chofer || "-") + "</td>";
     html += "<td>" + (a.cuitChofer ? "<span class=\"mono-tag\">" + escHtml(a.cuitChofer) + "</span>" : "-") + "</td>";
     html += "<td>" + (a.patente ? "<span class=\"mono-tag\">" + escHtml(a.patente) + "</span>" : "-") + "</td>";
-    html += "<td>" + (a.acoplado ? "<span class=\"mono-tag\">" + escHtml(a.acoplado) + "</span>" : "-") + "</td>";
+    html += "<td>" + acopladosHtml(a) + "</td>";
     html += "<td style=\"font-size:11.5px;\">" + horLoc + "</td>";
     html += "<td>" + escHtml(a.tara || "-") + "</td>";
     html += "<td style=\"text-align:left;font-size:11.5px;color:#555;max-width:200px;\">" + escHtml(a.comentarios || "-") + "</td>";
@@ -9151,7 +9189,7 @@ function renderOcvHistorial(modo) {
     }
     if (fTexto) {
       var asigBlob = (o.asignaciones || []).map(function(a) {
-        return [a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.comentarios].join(" ");
+        return [a.campo, a.zona, a.cultivo, a.lote, a.transportista, a.cuit, a.chofer, a.cuitChofer, a.patente, a.acoplado, a.acoplado2, a.comentarios].join(" ");
       }).join(" ");
       var blob = normStr([o.numero, o.estado, o.emitidoPor, o.origen, o.campos, o.zonas, o.motivoAnulacion, asigBlob].join(" "));
       if (blob.indexOf(fTexto) === -1) return false;
@@ -9521,7 +9559,7 @@ function dibujarOcvEnDoc(doc, ocv, logoInfo) {
       a.chofer || "-",
       a.cuitChofer || "-",
       a.patente || "-",
-      a.acoplado || "-",
+      acopladosDe(a).join("\n") || "-",
       [a.horario, a.locacion].filter(Boolean).join(" · ") || "-",
       a.tara || "-",
       a.comentarios || "",
@@ -9568,8 +9606,9 @@ function buildOcvWhatsAppText(ocv) {
     if (a.chofer || a.cuitChofer) {
       lines.push("   Chofer: " + (a.chofer || "-") + (a.cuitChofer ? (" (CUIT: " + a.cuitChofer + ")") : ""));
     }
-    if (a.patente || a.acoplado) {
-      lines.push("   Patente: " + (a.patente || "-") + (a.acoplado ? (" | Acoplado: " + a.acoplado) : ""));
+    if (a.patente || a.acoplado || a.acoplado2) {
+      lines.push("   Patente: " + (a.patente || "-") + (a.acoplado ? (" | Acoplado: " + a.acoplado) : "") +
+                 (a.acoplado2 ? (" | 2.º acoplado: " + a.acoplado2) : ""));
     }
     var horLoc = [a.horario, a.locacion].filter(Boolean).join(" · ");
     if (horLoc) lines.push("   Horario/Loc.: " + horLoc);
@@ -11746,13 +11785,13 @@ function precargarDesdeAsignacion(spId) {
     loaded.push("Chofer");
     var albPat = alborGetChoferPatentes(mChofer);
     var asigPatNorm = alborNormPatenteCmp(asig.patente);
-    var asigAcoNorm = alborNormPatenteCmp(asig.acoplado);
+    var asigAcosNorm = acopladosDe(asig).map(alborNormPatenteCmp).filter(Boolean);
     var albPatNorm = alborNormPatenteCmp(albPat.patente);
     var albAcoNorm = alborNormPatenteCmp(albPat.acoplado);
     var diffCam = Boolean(asigPatNorm && albPatNorm && asigPatNorm !== albPatNorm);
-    var diffAco = Boolean(asigAcoNorm && albAcoNorm && asigAcoNorm !== albAcoNorm);
+    var diffAco = Boolean(asigAcosNorm.length && albAcoNorm && asigAcosNorm.indexOf(albAcoNorm) === -1);
     if (diffCam || diffAco) {
-      var asigTxt = [asig.patente || "-", asig.acoplado || "-"].join(" / ");
+      var asigTxt = [asig.patente || "-", asig.acoplado || "-"].concat(asig.acoplado2 || []).join(" / ");
       var albTxt = [albPat.patente || "-", albPat.acoplado || "-"].join(" / ");
       alborShowPatenteWarn(
         "<strong>Atención — Patente distinta al padrón de Albor:</strong> en la asignación figura <code>" +
@@ -14653,6 +14692,18 @@ function asigSetupHybridCombo(inputId, listId, getItemsFn, renderItemFn, onPickF
   });
 }
 
+// Patentes del padrón para el chofer elegido. El padrón no tiene 2.º acoplado: si cambia el camión,
+// se borra el que estaba cargado para no arrastrar el de otra unidad.
+function asigAplicarPatentesChofer(it) {
+  var patEl = document.getElementById("asigPatente");
+  var acoEl = document.getElementById("asigAcoplado");
+  var aco2El = document.getElementById("asigAcoplado2");
+  var antes = alborNormPatenteCmp(patEl.value);
+  if (antes && antes !== alborNormPatenteCmp(it.patente)) aco2El.value = "";
+  patEl.value = it.patente || "";
+  acoEl.value = it.acoplado || "";
+}
+
 function asigBindHybridCombosOnce() {
   if (ASIG_HYBRID_STATE.bound) return;
   ASIG_HYBRID_STATE.bound = true;
@@ -14670,10 +14721,7 @@ function asigBindHybridCombosOnce() {
     function(it) {
       document.getElementById("asigChofer").value = it.nombre;
       if (it.cuit) document.getElementById("asigCuitChofer").value = it.cuit;
-      var patEl = document.getElementById("asigPatente");
-      var acoEl = document.getElementById("asigAcoplado");
-      if (patEl) patEl.value = it.patente || "";
-      if (acoEl) acoEl.value = it.acoplado || "";
+      asigAplicarPatentesChofer(it);
     }
   );
 
@@ -14707,10 +14755,7 @@ function asigBindHybridCombosOnce() {
       if (matches.length === 1) {
         chInput.value = matches[0].nombre;
         cuitChEl.value = matches[0].cuit;
-        var patEl = document.getElementById("asigPatente");
-        var acoEl = document.getElementById("asigAcoplado");
-        if (patEl) patEl.value = matches[0].patente || "";
-        if (acoEl) acoEl.value = matches[0].acoplado || "";
+        asigAplicarPatentesChofer(matches[0]);
       }
     });
   }
