@@ -1,6 +1,6 @@
 {
   "_descripcion": "Stock oficial vivo de MDA SIGIRAO para ADBLICK GRANOS S.A. (30710939345)",
-  "fecha_actualizacion": "2026-12-28 16:03:39",
+  "fecha_actualizacion": "2026-12-28 16:13:06",
   "total_ids_con_stock": 269,
   "stock_por_id": {
     "6401": {
@@ -1089,7 +1089,7 @@
       "ct": "IV"
     },
     "5727": {
-      "cantidad": 999.25,
+      "cantidad": 995.74,
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "senasa": "33310",
       "sustancia": "LAMBDACIALOTRINA",
@@ -1173,7 +1173,7 @@
       "ct": "III"
     },
     "15397": {
-      "cantidad": 167.49,
+      "cantidad": 149.93,
       "nombre": "OPTIMIX",
       "senasa": "18539",
       "sustancia": "FERTILIZANTE - SIMPLE - FOLIAR",
@@ -1320,7 +1320,7 @@
       "ct": "IV"
     },
     "13684": {
-      "cantidad": 68.53,
+      "cantidad": 138.41,
       "nombre": "TOP ZINC MAX",
       "senasa": "17879",
       "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
@@ -1431,13 +1431,6 @@
       "sustancia": "PINOXADEN + CLOQUINTOCET MEXIL",
       "ct": "III"
     },
-    "9082": {
-      "cantidad": 60177.79,
-      "nombre": "ENLIST",
-      "senasa": "38699",
-      "sustancia": "2,4-D",
-      "ct": "II"
-    },
     "5459": {
       "cantidad": 138.4,
       "nombre": "PRODIGIO 60 SC",
@@ -1458,6 +1451,13 @@
       "senasa": "39089",
       "sustancia": "GLIFOSATO",
       "ct": "IV"
+    },
+    "9082": {
+      "cantidad": 59826.59,
+      "nombre": "ENLIST",
+      "senasa": "38699",
+      "sustancia": "2,4-D",
+      "ct": "II"
     },
     "7111": {
       "cantidad": 200.0,
@@ -1530,7 +1530,7 @@
       "ct": "III"
     },
     "5353": {
-      "cantidad": 48623.37,
+      "cantidad": 48447.77,
       "nombre": "SELECT",
       "senasa": "30461",
       "sustancia": "CLETODIM",
@@ -1684,7 +1684,7 @@
       "ct": "IV"
     },
     "16599": {
-      "cantidad": 754.76,
+      "cantidad": 749.5,
       "nombre": "VOLIAM 20",
       "senasa": "42452",
       "sustancia": "CLORANTRANILIPROLE",
@@ -1789,7 +1789,7 @@
       "ct": "III"
     },
     "5820": {
-      "cantidad": 130621.34,
+      "cantidad": 130270.14,
       "nombre": "SULFOSATO TOUCHDOWN",
       "senasa": "33566",
       "sustancia": "GLIFOSATO",
@@ -2974,7 +2974,7 @@
       "ct": "IV"
     },
     "33310": {
-      "cantidad": 999.25,
+      "cantidad": 995.74,
       "id_mda": "5727",
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "sustancia": "LAMBDACIALOTRINA",
@@ -3058,7 +3058,7 @@
       "ct": "III"
     },
     "18539": {
-      "cantidad": 167.49,
+      "cantidad": 149.93,
       "id_mda": "15397",
       "nombre": "OPTIMIX",
       "sustancia": "FERTILIZANTE - SIMPLE - FOLIAR",
@@ -3205,7 +3205,7 @@
       "ct": "IV"
     },
     "17879": {
-      "cantidad": 68.53,
+      "cantidad": 138.41,
       "id_mda": "13684",
       "nombre": "TOP ZINC MAX",
       "sustancia": "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS",
@@ -3316,13 +3316,6 @@
       "sustancia": "PINOXADEN + CLOQUINTOCET MEXIL",
       "ct": "III"
     },
-    "38699": {
-      "cantidad": 60177.79,
-      "id_mda": "9082",
-      "nombre": "ENLIST",
-      "sustancia": "2,4-D",
-      "ct": "II"
-    },
     "31759": {
       "cantidad": 138.4,
       "id_mda": "5459",
@@ -3343,6 +3336,13 @@
       "nombre": "KAISER FULL",
       "sustancia": "GLIFOSATO",
       "ct": "IV"
+    },
+    "38699": {
+      "cantidad": 59826.59,
+      "id_mda": "9082",
+      "nombre": "ENLIST",
+      "sustancia": "2,4-D",
+      "ct": "II"
     },
     "36168": {
       "cantidad": 200.0,
@@ -3415,7 +3415,7 @@
       "ct": "III"
     },
     "30461": {
-      "cantidad": 48623.37,
+      "cantidad": 48447.77,
       "id_mda": "5353",
       "nombre": "SELECT",
       "sustancia": "CLETODIM",
@@ -3569,7 +3569,7 @@
       "ct": "IV"
     },
     "42452": {
-      "cantidad": 754.76,
+      "cantidad": 749.5,
       "id_mda": "16599",
       "nombre": "VOLIAM 20",
       "sustancia": "CLORANTRANILIPROLE",
@@ -3674,7 +3674,7 @@
       "ct": "III"
     },
     "33566": {
-      "cantidad": 130621.34,
+      "cantidad": 130270.14,
       "id_mda": "5820",
       "nombre": "SULFOSATO TOUCHDOWN",
       "sustancia": "GLIFOSATO",
@@ -4866,7 +4866,7 @@
       "sustancia": "ALCOHOL GRASO ETOXILADO"
     },
     "karate con tecnologia zeon": {
-      "cantidad": 999.25,
+      "cantidad": 995.74,
       "id_mda": "5727",
       "nombre": "KARATE® CON TECNOLOGIA ZEON™",
       "senasa": "33310",
@@ -4957,7 +4957,7 @@
       "sustancia": "SULFENTRAZONE"
     },
     "optimix": {
-      "cantidad": 167.49,
+      "cantidad": 149.93,
       "id_mda": "15397",
       "nombre": "OPTIMIX",
       "senasa": "18539",
@@ -5111,7 +5111,7 @@
       "sustancia": "ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE DE SOJA"
     },
     "top zinc max": {
-      "cantidad": 68.53,
+      "cantidad": 138.41,
       "id_mda": "13684",
       "nombre": "TOP ZINC MAX",
       "senasa": "17879",
@@ -5222,13 +5222,6 @@
       "senasa": "39846",
       "sustancia": "PINOXADEN + CLOQUINTOCET MEXIL"
     },
-    "enlist": {
-      "cantidad": 60177.79,
-      "id_mda": "9082",
-      "nombre": "ENLIST",
-      "senasa": "38699",
-      "sustancia": "2,4-D"
-    },
     "prodigio 60 sc": {
       "cantidad": 138.4,
       "id_mda": "5459",
@@ -5249,6 +5242,13 @@
       "nombre": "KAISER FULL III",
       "senasa": "39089",
       "sustancia": "GLIFOSATO"
+    },
+    "enlist": {
+      "cantidad": 59826.59,
+      "id_mda": "9082",
+      "nombre": "ENLIST",
+      "senasa": "38699",
+      "sustancia": "2,4-D"
     },
     "biofilm tc max": {
       "cantidad": 200.0,
@@ -5321,7 +5321,7 @@
       "sustancia": "ACEITE DE SOJA"
     },
     "select": {
-      "cantidad": 48623.37,
+      "cantidad": 48447.77,
       "id_mda": "5353",
       "nombre": "SELECT",
       "senasa": "30461",
@@ -5482,7 +5482,7 @@
       "sustancia": "GLIFOSATO"
     },
     "voliam 20": {
-      "cantidad": 754.76,
+      "cantidad": 749.5,
       "id_mda": "16599",
       "nombre": "VOLIAM 20",
       "senasa": "42452",
@@ -5594,7 +5594,7 @@
       "sustancia": "METIL TIOFANATO + TOLCLOFOS METIL + CAPTAN"
     },
     "sulfosato touchdown": {
-      "cantidad": 130621.34,
+      "cantidad": 130270.14,
       "id_mda": "5820",
       "nombre": "SULFOSATO TOUCHDOWN",
       "senasa": "33566",
@@ -5735,7 +5735,7 @@
       }
     },
     "LAMBDACIALOTRINA": {
-      "cantidad": 2048.53,
+      "cantidad": 2045.02,
       "marcas": {
         "AIKIDO 25": 47.0,
         "MANTO": 143.0,
@@ -5744,7 +5744,7 @@
         "AIKIDO": 122.0,
         "CENTINEL CS": 55.0,
         "KARATE ZEON 5 CS": 161.28,
-        "KARATE® CON TECNOLOGIA ZEON™": 999.25
+        "KARATE® CON TECNOLOGIA ZEON™": 995.74
       }
     },
     "HEPTA METILTRISILOXANO MODIFICADO": {
@@ -5861,7 +5861,7 @@
       }
     },
     "2,4-D": {
-      "cantidad": 171717.81,
+      "cantidad": 171366.61,
       "marcas": {
         "HERBIFEN ADVANCE": 78870.65,
         "NOVOLESTER 97": 1656.0,
@@ -5872,8 +5872,8 @@
         "TORNADO": 80.0,
         "DE CAMPO BLUE": 880.0,
         "2,4D AMINA": 880.0,
-        "ENLIST": 60177.79,
         "2,4D- EHE AGROTERRUM": 198.42,
+        "ENLIST": 59826.59,
         "ALLGRAM 2,4 D 89 ESTER": 3420.0,
         "2,4 D LV 89 SIGMA": 4040.43,
         "WEIZEN NT": 5894.52
@@ -6014,7 +6014,7 @@
       }
     },
     "CLETODIM": {
-      "cantidad": 68176.13,
+      "cantidad": 68000.53,
       "marcas": {
         "CLETO AGRO 24": 1023.0,
         "EUDOR 24": 3580.0,
@@ -6029,7 +6029,7 @@
         "CLETODIM 36% EBC": 320.0,
         "CLETODIM 24 SINO-AGRI": 1160.0,
         "CLETODIM 24 EBC": 260.0,
-        "SELECT": 48623.37,
+        "SELECT": 48447.77,
         "TRASPECT M": 286.76,
         "SELECT 36 EC": 500.0,
         "CLETIODIM 24 ARM EBC": 600.0,
@@ -6045,10 +6045,10 @@
       }
     },
     "CLORANTRANILIPROLE": {
-      "cantidad": 792.76,
+      "cantidad": 787.5,
       "marcas": {
         "CORAGEN": 38.0,
-        "VOLIAM 20": 754.76
+        "VOLIAM 20": 749.5
       }
     },
     "ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL": {
@@ -6193,7 +6193,7 @@
       }
     },
     "GLIFOSATO": {
-      "cantidad": 444745.1,
+      "cantidad": 444393.9,
       "marcas": {
         "PANZER GOLD EN": 20800.0,
         "PANZER GOLD": 21460.0,
@@ -6206,7 +6206,7 @@
         "TOUCHDOWN PLUS": 1880.0,
         "KAISER FULL II": 960.0,
         "POWER PLUS II": 245644.47,
-        "SULFOSATO TOUCHDOWN": 130621.34,
+        "SULFOSATO TOUCHDOWN": 130270.14,
         "GLIFOSATO FULL II SIGMA": 1414.29
       }
     },
@@ -6448,9 +6448,9 @@
       }
     },
     "FERTILIZANTE - SIMPLE - FOLIAR": {
-      "cantidad": 167.49,
+      "cantidad": 149.93,
       "marcas": {
-        "OPTIMIX": 167.49
+        "OPTIMIX": 149.93
       }
     },
     "BIXAFEN + PROTIOCONAZOLE + TRIFLOXISTROBIN": {
@@ -6497,9 +6497,9 @@
       }
     },
     "COMPLEJO - FOLIAR - TRATAMIENTO DE SEMILLAS": {
-      "cantidad": 68.53,
+      "cantidad": 138.41,
       "marcas": {
-        "TOP ZINC MAX": 68.53
+        "TOP ZINC MAX": 138.41
       }
     },
     "IMAZAPIR SAL ISOPROPILAMINA": {
